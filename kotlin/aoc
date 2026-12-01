@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Usage:
+#   ./aoc <year> <day> [part]   run a solution (part only matters for 2023's level1/level2 files)
+#   ./aoc new <year> [days]     scaffold a new year (default 12 days)
+set -euo pipefail
+cd "$(dirname "$0")"
+
+usage() { sed -n '2,4p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
+[ $# -ge 2 ] || usage
+
+if [ "$1" = "new" ]; then
+    year=$2; days=${3:-12}
+    [[ $year =~ ^[0-9]{4}$ ]] || usage
+    for d in $(seq 1 "$days"); do
+        dd=$(printf %02d "$d")
+        mkdir -p "$year/src/main/kotlin/day$dd" "$year/inputFiles/day$dd"
+        touch "$year/inputFiles/day$dd/input" "$year/inputFiles/day$dd/sample"
+        f="$year/src/main/kotlin/day$dd/day$dd.kt"
+        [ -e "$f" ] && continue
+        cat > "$f" <<KT
+package day$dd
+
+import getInput
+import runLevels
+
+fun solveLevel1(lines: List<String>): Long = -1L
+
+fun solveLevel2(lines: List<String>): Long = -1L
+
+const val DAY = $d
+const val USE_SAMPLE = true
+
+fun main() {
+    val text = getInput(DAY, USE_SAMPLE)
+    val lines = text.lines().filter { it.isNotBlank() }
+
+    runLevels(DAY, { solveLevel1(lines) }, { solveLevel2(lines) })
+}
+KT
+    done
+    mkdir -p "$year/inputFiles/day00"; touch "$year/inputFiles/day00/solutions"
+    echo "Scaffolded $year with $days days. Run with: ./aoc $year 1"
+    exit 0
+fi
+
+year=$1; day=$2; part=${3:-1}
+[ -d "$year" ] || { echo "No such year: $year" >&2; exit 1; }
+exec ./gradlew -q --console=plain ":$year:run" -Pday="$day" -Ppart="$part"
