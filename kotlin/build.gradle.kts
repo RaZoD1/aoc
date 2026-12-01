@@ -1,5 +1,5 @@
 plugins {
-    kotlin("jvm") version "2.2.21" apply false
+    kotlin("jvm") version "2.4.21" apply false
 }
 
 // 2023 predates the shared utils and keeps its own Utils.kt (same root package, so it can't depend on :utils).
@@ -17,7 +17,7 @@ subprojects {
     apply(plugin = "application")
 
     if (name !in standaloneYears) {
-        dependencies.add("implementation", project(":utils"))
+        dependencies { "implementation"(project(":utils")) }
     }
 
     // Pick the main class from -Pday=<n> (and -Ppart=<n> for 2023's level1/level2 files),
