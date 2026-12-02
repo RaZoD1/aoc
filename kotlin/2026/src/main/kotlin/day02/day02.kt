@@ -41,13 +41,23 @@ fun calcTotalDistance(program: CharArray): Long {
     return totalDistance
 }
 
+fun maxDistanceWithRearranging(program: CharArray): Long {
+    val rotatedMap = colorToIndexMap.mapValues { (it.value - 1 + 6) % 6 }
+    val optimalProgram = program.sortedByDescending { rotatedMap[it]!! }.toCharArray()
+    return calcTotalDistance(optimalProgram)
+}
+
 fun solveLevel1(lines: List<String>): Long {
     val program = lines.single().toCharArray()
 
     return calcTotalDistance(program)
 }
 
-fun solveLevel2(lines: List<String>): Long = -1L
+fun solveLevel2(lines: List<String>): Long {
+    val program = lines.single().toCharArray()
+
+    return maxDistanceWithRearranging(program)
+}
 
 const val DAY = 2
 const val USE_SAMPLE = false
@@ -56,5 +66,5 @@ fun main() {
     val text = getInput(DAY, USE_SAMPLE)
     val lines = text.lines().filter { it.isNotBlank() }
 
-    runLevels(DAY, { solveLevel1(lines) }, { solveLevel2(lines) }, 1)
+    runLevels(DAY, { solveLevel1(lines) }, { solveLevel2(lines) })
 }
