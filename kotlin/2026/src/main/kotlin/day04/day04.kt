@@ -28,13 +28,22 @@ fun fitMask(
     return newMask
 }
 
+fun isValidPatternLength(
+    barcode: CharArray,
+    len: Int,
+): Boolean {
+    var mask = CharArray(len) { X }
+    for (chars in barcode.toList().chunked(len)) {
+        mask = fitMask(mask, chars.toCharArray()) ?: return false
+    }
+    return true
+}
+
 fun findMinInstructions(barcode: CharArray): Int {
-    lenCheck@for (len in 1..barcode.size) {
-        var mask = CharArray(len) { X }
-        for (chars in barcode.toList().chunked(len)) {
-            mask = fitMask(mask, chars.toCharArray()) ?: continue@lenCheck
+    for (len in 1..barcode.size) {
+        if (isValidPatternLength(barcode, len)) {
+            return len
         }
-        return len
     }
     return barcode.size
 }
