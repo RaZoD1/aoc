@@ -22,6 +22,11 @@ data class Vec2(
         val UP_RIGHT = Vec2(1, -1)
         val DOWN_LEFT = Vec2(-1, 1)
         val DOWN_RIGHT = Vec2(1, 1)
+
+        fun xy(
+            x: Int,
+            y: Int,
+        ): Vec2 = Vec2(x, y)
     }
 
     val x = col
