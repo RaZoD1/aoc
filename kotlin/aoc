@@ -1,16 +1,19 @@
 #!/usr/bin/env bash
 # Usage:
-#   ./aoc <year> <day> [part]   run a solution, downloading the input first if it's missing
-#                               (part only matters for 2023's level1/level2 files)
-#   ./aoc fetch <year> [day]    download puzzle input(s); without a day, every unlocked day of that year
-#   ./aoc new <year> [days]     scaffold a new year (default 12 days)
+#   ./aoc run   <year> <day> [--sample[=name]] [--part N]   solve once on the input (or a sample file)
+#   ./aoc test  <year|all> [day] [--verbose]                 check samples and known answers
+#   ./aoc bench <year|all> [day] [--part N] [--warmup 1s] [--time 3s] [--min-iter N] [--max-iter N] [--md]
+#   ./aoc <year> <day> [options]                             shorthand for run
+#   ./aoc fetch <year> [day]          download puzzle input(s); without a day, every unlocked day of that year
+#   ./aoc sample <year> <day> [name]  save the clipboard (or stdin) as inputFiles/dayNN/<name> (default: sample)
+#   ./aoc new <year> [days]           scaffold a new year (default 12 days)
 #
 # Downloading needs your adventofcode.com session cookie in <repo root>/.env:
 #   AOC_SESSION=53616c7465645f5f...
 set -euo pipefail
 cd "$(dirname "$0")"
 
-usage() { sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
+usage() { sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
 [ $# -ge 2 ] || usage
 
 # Load ../.env (repo root) without executing it: only KEY=VALUE lines, optional quotes.
@@ -22,21 +25,19 @@ if [ -f ../.env ]; then
     done < ../.env
 fi
 
+day_dir() { printf '%s/inputFiles/day%02d' "$1" "$((10#$2))"; }
+
 # Unix time when a puzzle unlocks: midnight US Eastern on December <day>.
-unlock_time() { TZ=America/New_York date -d "$1-12-$(printf %02d "$2") 00:00" +%s; }
+unlock_time() { TZ=America/New_York date -d "$1-12-$(printf %02d "$((10#$2))") 00:00" +%s; }
 
 # fetch_input <year> <day> [quiet]: download into <year>/inputFiles/dayNN/input unless it already has content.
 fetch_input() {
     local year=$1 day=$((10#$2)) quiet=${3:-}
     local dd; dd=$(printf %02d "$day")
-    local file="$year/inputFiles/day$dd/input"
+    local file; file="$(day_dir "$year" "$day")/input"
     if [ -s "$file" ]; then
         [ -n "$quiet" ] || echo "$year day $dd: already have input"
         return 0
-    fi
-    if [ "$year" = 2023 ]; then
-        echo "$year day $dd: 2023 reads inputs from src/main/resources with per-day file names; add it by hand." >&2
-        return 1
     fi
     if [ "$(date +%s)" -lt "$(unlock_time "$year" "$day")" ]; then
         echo "$year day $dd: not unlocked yet (unlocks $(date -d "@$(unlock_time "$year" "$day")" '+%a %d %b %H:%M %Z'))." >&2
@@ -63,60 +64,89 @@ fetch_input() {
     echo "$year day $dd: downloaded input ($(wc -c <"$file") bytes)"
 }
 
-if [ "$1" = "fetch" ]; then
+case "$1" in
+fetch)
     year=$2
     [[ $year =~ ^[0-9]{4}$ ]] || usage
     if [ $# -ge 3 ]; then
         fetch_input "$year" "$3"
     else
         # Every scaffolded day that has already unlocked; one request at a time, politely spaced.
-        for dir in "$year"/src/main/kotlin/day[0-9][0-9]; do
+        for dir in "$year"/src/main/kotlin/dev/freunberger/aoc"$year"/day[0-9][0-9]; do
             d=${dir##*day}
-            [ "$(date +%s)" -ge "$(unlock_time "$year" "$((10#$d))")" ] || break
-            if [ ! -s "$year/inputFiles/day$d/input" ]; then fetch_input "$year" "$d" || exit 1; sleep 1; fi
+            [ "$(date +%s)" -ge "$(unlock_time "$year" "$d")" ] || break
+            if [ ! -s "$(day_dir "$year" "$d")/input" ]; then fetch_input "$year" "$d" || exit 1; sleep 1; fi
         done
     fi
-    exit 0
-fi
+    ;;
 
-if [ "$1" = "new" ]; then
+sample)
+    [ $# -ge 3 ] || usage
+    year=$2; day=$3; name=${4:-sample}
+    file="$(day_dir "$year" "$day")/$name"
+    mkdir -p "$(dirname "$file")"
+    if [ -t 0 ]; then
+        if command -v wl-paste >/dev/null; then wl-paste --no-newline >"$file.part"
+        elif command -v xclip >/dev/null; then xclip -selection clipboard -o >"$file.part"
+        else echo "No wl-paste/xclip found; pipe the sample in instead: ./aoc sample $year $day $name < file" >&2; exit 1
+        fi
+    else
+        cat >"$file.part"
+    fi
+    mv "$file.part" "$file"
+    echo "Saved $file ($(wc -l <"$file") lines):"
+    head -n 5 "$file"
+    [ "$(wc -l <"$file")" -le 5 ] || echo "..."
+    ;;
+
+new)
     year=$2; days=${3:-12}
     [[ $year =~ ^[0-9]{4}$ ]] || usage
     for d in $(seq 1 "$days"); do
         dd=$(printf %02d "$d")
-        mkdir -p "$year/src/main/kotlin/day$dd" "$year/inputFiles/day$dd"
+        src="$year/src/main/kotlin/dev/freunberger/aoc$year/day$dd"
+        mkdir -p "$src" "$year/inputFiles/day$dd"
         touch "$year/inputFiles/day$dd/input" "$year/inputFiles/day$dd/sample"
-        f="$year/src/main/kotlin/day$dd/day$dd.kt"
+        f="$src/Day$dd.kt"
         [ -e "$f" ] && continue
         cat > "$f" <<KT
-package day$dd
+package dev.freunberger.aoc$year.day$dd
 
-import getInput
-import runLevels
+import dev.freunberger.aoc.utils.puzzle
 
-fun solveLevel1(lines: List<String>): Long = -1L
+fun solveLevel1(lines: List<String>): Long = TODO()
 
-fun solveLevel2(lines: List<String>): Long = -1L
+fun solveLevel2(lines: List<String>): Long = TODO()
 
-const val DAY = $d
-const val USE_SAMPLE = true
+val puzzle =
+    puzzle($year, $d) {
+        part1 { solveLevel1(it.lines) }
+        part2 { solveLevel2(it.lines) }
+        // sample(part1 = ..., part2 = ...)
+    }
 
-fun main() {
-    val text = getInput(DAY, USE_SAMPLE)
-    val lines = text.lines().filter { it.isNotBlank() }
-
-    runLevels(DAY, { solveLevel1(lines) }, { solveLevel2(lines) })
-}
+fun main(args: Array<String>) = puzzle.main(args)
 KT
     done
-    mkdir -p "$year/inputFiles/day00"; touch "$year/inputFiles/day00/solutions"
-    echo "Scaffolded $year with $days days. Run with: ./aoc $year 1"
-    exit 0
-fi
+    echo "Scaffolded $year with $days days. Run with: ./aoc run $year 1 --sample"
+    ;;
 
-year=$1; day=$2; part=${3:-1}
-[ -d "$year" ] || { echo "No such year: $year" >&2; exit 1; }
-if [ "$year" != 2023 ] && [ ! -s "$year/inputFiles/$(printf 'day%02d' "$((10#$day))")/input" ]; then
-    fetch_input "$year" "$day" quiet || echo "(continuing without input)" >&2
-fi
-exec ./gradlew -q --console=plain ":$year:run" -Pday="$day" -Ppart="$part"
+run | test | bench)
+    mode=$1; shift
+    if [ "$mode" = run ] && [ $# -ge 2 ] && [[ $1 =~ ^[0-9]{4}$ ]]; then
+        input="$(day_dir "$1" "$2")/input"
+        if [[ " $* " != *" --sample"* ]] && [ ! -s "$input" ]; then
+            fetch_input "$1" "$2" quiet || echo "(continuing without input)" >&2
+        fi
+    fi
+    # Build the runner, then start it directly: no Gradle daemon in the measured process,
+    # real stdin/tty, and a plain exit code (non-zero when a check fails).
+    ./gradlew -q --console=plain :runner:installDist
+    exec runner/build/install/runner/bin/runner "$mode" "$@"
+    ;;
+
+*)
+    [[ $1 =~ ^[0-9]{4}$ ]] || usage
+    exec "$0" run "$@"
+    ;;
+esac

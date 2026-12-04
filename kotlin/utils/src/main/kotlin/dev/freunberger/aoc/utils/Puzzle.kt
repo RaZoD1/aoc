@@ -1,0 +1,158 @@
+package dev.freunberger.aoc.utils
+
+/**
+ * One day's solution. Declare it as a top-level `val puzzle` in `dev.freunberger.aoc<year>.dayNN`
+ * (file `DayNN.kt`) so the runner can find it:
+ *
+ * ```
+ * val puzzle = puzzle(2026, 4, name = "Optional Title") {
+ *     part1(answer = 1234) { solveLevel1(it.lines) }
+ *     part2 { TODO() }
+ *     sample(part1 = 18, part2 = 9)         // inputFiles/day04/sample
+ *     sample("sample2", part2 = 42)
+ * }
+ *
+ * fun main(args: Array<String>) = puzzle.main(args)
+ * ```
+ */
+class Puzzle(
+    val year: Int,
+    val day: Int,
+    val name: String?,
+    val parts: List<Part>,
+    val samples: List<Sample>,
+) {
+    val label: String get() = "$year Day %02d".format(day) + (name?.let { " · $it" } ?: "")
+
+    fun part(number: Int): Part? = parts.firstOrNull { it.number == number }
+
+    /** Entry point for running a single day from the IDE: `[run|test|bench] [options]`, default `run`. */
+    fun main(args: Array<String>) = Cli.runForPuzzle(this, args.toList())
+}
+
+class Part(
+    val number: Int,
+    /** The accepted answer for the real input, or null while unknown. Compared via toString(). */
+    val answer: Any?,
+    val solve: (Input) -> Any?,
+)
+
+class Sample(
+    /** File name inside `inputFiles/dayNN/`. */
+    val file: String,
+    /** Expected result per part number; parts without an expectation aren't checked on this sample. */
+    val expected: Map<Int, Any>,
+)
+
+class PuzzleBuilder internal constructor() {
+    private val parts = sortedMapOf<Int, Part>()
+    private val samples = mutableListOf<Sample>()
+
+    fun part1(
+        answer: Any? = null,
+        solve: (Input) -> Any?,
+    ) = part(1, answer, solve)
+
+    fun part2(
+        answer: Any? = null,
+        solve: (Input) -> Any?,
+    ) = part(2, answer, solve)
+
+    private fun part(
+        number: Int,
+        answer: Any?,
+        solve: (Input) -> Any?,
+    ) {
+        require(number !in parts) { "part$number declared twice" }
+        parts[number] = Part(number, answer, solve)
+    }
+
+    fun sample(
+        file: String = "sample",
+        part1: Any? = null,
+        part2: Any? = null,
+    ) {
+        val expected = buildMap<Int, Any> {
+            part1?.let { put(1, it) }
+            part2?.let { put(2, it) }
+        }
+        samples += Sample(file, expected)
+    }
+
+    internal fun build(
+        year: Int,
+        day: Int,
+        name: String?,
+    ) = Puzzle(year, day, name, parts.values.toList(), samples.toList())
+}
+
+fun puzzle(
+    year: Int,
+    day: Int,
+    name: String? = null,
+    block: PuzzleBuilder.() -> Unit,
+): Puzzle = PuzzleBuilder().apply(block).build(year, day, name)
+
+/** What a single invocation of a part produced. */
+sealed interface Outcome {
+    data class Value(
+        val value: Any?,
+    ) : Outcome {
+        val text: String get() = value.toString()
+    }
+
+    data object NotImplemented : Outcome
+
+    data class Failed(
+        val error: Throwable,
+    ) : Outcome
+}
+
+class Timed(
+    val outcome: Outcome,
+    val nanos: Long,
+)
+
+/** Runs [part] once on a fresh [Input]; exceptions and `TODO()` become outcomes. */
+fun execute(
+    part: Part,
+    text: String,
+    isSample: Boolean,
+    name: String,
+): Timed {
+    val input = Input(text, isSample, name)
+    val start = System.nanoTime()
+    val outcome =
+        try {
+            Outcome.Value(part.solve(input))
+        } catch (e: NotImplementedError) {
+            Outcome.NotImplemented
+        } catch (e: StackOverflowError) {
+            Outcome.Failed(e)
+        } catch (e: Exception) {
+            Outcome.Failed(e)
+        }
+    return Timed(outcome, System.nanoTime() - start)
+}
+
+/** Loads `dev.freunberger.aoc<year>.dayNN.DayNNKt.puzzle`, or null if that day has no puzzle. */
+fun loadPuzzle(
+    year: Int,
+    day: Int,
+): Puzzle? {
+    val dd = "%02d".format(day)
+    val cls =
+        try {
+            Class.forName("dev.freunberger.aoc$year.day$dd.Day${dd}Kt")
+        } catch (_: ClassNotFoundException) {
+            return null
+        }
+    val getter = cls.methods.firstOrNull { it.name == "getPuzzle" && it.parameterCount == 0 } ?: return null
+    val puzzle = getter.invoke(null) as? Puzzle ?: return null
+    check(puzzle.year == year && puzzle.day == day) {
+        "${cls.name} declares puzzle(${puzzle.year}, ${puzzle.day}), expected ($year, $day)"
+    }
+    return puzzle
+}
+
+fun loadYear(year: Int): List<Puzzle> = (1..25).mapNotNull { loadPuzzle(year, it) }

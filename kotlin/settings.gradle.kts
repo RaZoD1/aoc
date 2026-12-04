@@ -7,6 +7,7 @@ dependencyResolutionManagement {
 }
 
 include(":utils")
+include(":runner")
 
 // Every 4-digit directory (2023, 2024, ...) is a year module. `./aoc new <year>` creates one.
 rootDir

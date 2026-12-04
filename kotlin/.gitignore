@@ -5,7 +5,5 @@ out/
 .idea/
 *.iml
 
-# Puzzle inputs and answers must not be shared (AoC rules)
+# Puzzle inputs and examples (puzzle text) must not be shared (AoC rules)
 */inputFiles/
-/2023/src/main/resources/**
-!/2023/src/main/resources/.gitignore
