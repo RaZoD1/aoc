@@ -7,13 +7,87 @@
 #   ./aoc fetch <year> [day]          download puzzle input(s); without a day, every unlocked day of that year
 #   ./aoc sample <year> <day> [name]  save the clipboard (or stdin) as inputFiles/dayNN/<name> (default: sample)
 #   ./aoc new <year> [days]           scaffold a new year (default 12 days)
+#   ./aoc completion                  print bash completion; in ~/.bashrc: source <(/path/to/aoc completion)
 #
 # Downloading needs your adventofcode.com session cookie in <repo root>/.env:
 #   AOC_SESSION=53616c7465645f5f...
 set -euo pipefail
 cd "$(dirname "$0")"
 
-usage() { sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
+usage() { awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 1; }
+
+# Bash completion. The project dir is baked in, so it works from any cwd and for ./aoc, aoc (symlink) or a full path.
+# Everything is read from the filesystem: Tab never starts Gradle or the JVM.
+if [ "${1:-}" = completion ]; then
+    cat <<EOF
+_aoc_complete() {
+    local root='$(pwd)'
+EOF
+    cat <<'EOF'
+    # Split the line ourselves: bash treats '=' as a word break, which would mess up --sample=<name>.
+    local line=${COMP_LINE:0:COMP_POINT} words
+    read -ra words <<<"$line"
+    [[ $line == *' ' ]] && words+=("")
+    local cword=$((${#words[@]} - 1)) cur=${words[-1]} prev=${words[-2]:-}
+    local years; years=$(cd "$root" && compgen -G '[0-9][0-9][0-9][0-9]')
+
+    # Positional words (options skipped), and the mode; "./aoc 2025 8" is shorthand for run.
+    local pos=() w skip=
+    for w in "${words[@]:1:cword-1}"; do
+        if [[ -n $skip ]]; then skip=; continue; fi
+        case $w in
+            --part | --warmup | --time | --min-iter | --max-iter) skip=1 ;;
+            -*) ;;
+            *) pos+=("$w") ;;
+        esac
+    done
+    local mode=${pos[0]:-} year day
+    if [[ $mode == [0-9][0-9][0-9][0-9] ]]; then mode=run; year=${pos[0]}; day=${pos[1]:-}; local n=$((${#pos[@]} + 1))
+    else year=${pos[1]:-}; day=${pos[2]:-}; local n=${#pos[@]}; fi
+
+    _aoc_days() { local d; for d in "$root/$1"/src/main/kotlin/dev/freunberger/aoc"$1"/day[0-9][0-9]; do [ -d "$d" ] && echo $((10#${d##*day})); done; }
+    _aoc_samples() {
+        local dir f; dir=$(printf '%s/%s/inputFiles/day%02d' "$root" "$1" "$((10#$2))")
+        for f in "$dir"/*; do [ -f "$f" ] && [[ ${f##*/} != input && ${f##*/} != *.part ]] && echo "${f##*/}"; done
+    }
+
+    COMPREPLY=()
+    if [[ $cur == --sample=* ]]; then
+        [[ -n $year && -n $day ]] && COMPREPLY=($(compgen -W "$(_aoc_samples "$year" "$day")" -- "${cur#--sample=}"))
+        return
+    fi
+    if [[ $prev == --part ]]; then COMPREPLY=($(compgen -W "1 2" -- "$cur")); return; fi
+    [[ $prev == --warmup || $prev == --time || $prev == --min-iter || $prev == --max-iter ]] && return
+
+    if [[ $cur == -* ]]; then
+        local opts
+        case $mode in
+            run) opts="--sample --sample= --part" ;;
+            test) opts="--verbose" ;;
+            bench) opts="--part --warmup --time --min-iter --max-iter --md" ;;
+        esac
+        COMPREPLY=($(compgen -W "$opts" -- "$cur"))
+        [[ ${COMPREPLY[0]:-} == *= ]] && compopt -o nospace
+        return
+    fi
+
+    case $n in
+        0) COMPREPLY=($(compgen -W "run test bench fetch sample new completion $years" -- "$cur")) ;;
+        1) case $mode in
+               test | bench) COMPREPLY=($(compgen -W "$years all" -- "$cur")) ;;
+               run | fetch | sample | new) COMPREPLY=($(compgen -W "$years" -- "$cur")) ;;
+           esac ;;
+        2) [[ $mode == run || $mode == test || $mode == bench || $mode == fetch || $mode == sample ]] && [[ $year != all ]] &&
+               COMPREPLY=($(compgen -W "$(_aoc_days "$year")" -- "$cur")) ;;
+        3) [[ $mode == sample ]] && COMPREPLY=($(compgen -W "$(printf '%s\n' sample sample2 $(_aoc_samples "$year" "$day") | sort -u)" -- "$cur")) ;;
+    esac
+}
+complete -F _aoc_complete aoc ./aoc
+EOF
+    echo "complete -F _aoc_complete '$(pwd)/aoc'"
+    exit 0
+fi
+
 [ $# -ge 2 ] || usage
 
 # Load ../.env (repo root) without executing it: only KEY=VALUE lines, optional quotes.
