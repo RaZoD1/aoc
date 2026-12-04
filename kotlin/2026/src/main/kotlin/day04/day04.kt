@@ -48,7 +48,11 @@ fun solveLevel1(lines: List<String>): Long {
         }.toLong()
 }
 
-fun solveLevel2(lines: List<String>): Long = -1L
+fun solveLevel2(lines: List<String>): Long {
+    val barcode = lines.joinToString("").toCharArray()
+
+    return findMinInstructions(barcode).toLong()
+}
 
 const val DAY = 4
 const val USE_SAMPLE = false
