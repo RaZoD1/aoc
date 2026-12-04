@@ -7,7 +7,8 @@
 #   ./aoc fetch <year> [day]          download puzzle input(s); without a day, every unlocked day of that year
 #   ./aoc sample <year> <day> [name]  save the clipboard (or stdin) as inputFiles/dayNN/<name> (default: sample)
 #   ./aoc new <year> [days]           scaffold a new year (default 12 days)
-#   ./aoc completion                  print bash completion; in ~/.bashrc: source <(/path/to/aoc completion)
+#   ./aoc completion install          enable Tab completion (per user, via bash-completion); `uninstall` removes it
+#   ./aoc completion                  print the completion script, e.g. for: source <(/path/to/aoc completion)
 #
 # Downloading needs your adventofcode.com session cookie in <repo root>/.env:
 #   AOC_SESSION=53616c7465645f5f...
@@ -19,6 +20,28 @@ usage() { awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' 
 # Bash completion. The project dir is baked in, so it works from any cwd and for ./aoc, aoc (symlink) or a full path.
 # Everything is read from the filesystem: Tab never starts Gradle or the JVM.
 if [ "${1:-}" = completion ]; then
+    # bash-completion loads <dir>/aoc on the first Tab after a command named aoc (./aoc included).
+    # The file only sources `aoc completion`, so it always matches the current script.
+    comp_file="${XDG_DATA_HOME:-$HOME/.local/share}/bash-completion/completions/aoc"
+    case "${2:-}" in
+    install)
+        mkdir -p "$(dirname "$comp_file")"
+        echo "source <('$(pwd)/aoc' completion)" >"$comp_file"
+        echo "Installed $comp_file"
+        if ! [ -f /usr/share/bash-completion/bash_completion ]; then
+            echo "Note: the bash-completion package isn't installed, so nothing loads that file. Install it, or add to ~/.bashrc:" >&2
+            echo "  source <('$(pwd)/aoc' completion)" >&2
+        fi
+        echo "Works in new shells; for this one run: source $comp_file"
+        exit 0
+        ;;
+    uninstall)
+        rm -f "$comp_file" && echo "Removed $comp_file (open a new shell)"
+        exit 0
+        ;;
+    "") ;;
+    *) usage ;;
+    esac
     cat <<EOF
 _aoc_complete() {
     local root='$(pwd)'
@@ -75,6 +98,7 @@ EOF
         0) COMPREPLY=($(compgen -W "run test bench fetch sample new completion $years" -- "$cur")) ;;
         1) case $mode in
                test | bench) COMPREPLY=($(compgen -W "$years all" -- "$cur")) ;;
+               completion) COMPREPLY=($(compgen -W "install uninstall" -- "$cur")) ;;
                run | fetch | sample | new) COMPREPLY=($(compgen -W "$years" -- "$cur")) ;;
            esac ;;
         2) [[ $mode == run || $mode == test || $mode == bench || $mode == fetch || $mode == sample ]] && [[ $year != all ]] &&

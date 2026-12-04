@@ -17,6 +17,7 @@ cd kotlin
 ./aoc fetch 2026 [day]
 ./aoc sample 2026 5 [name]    # clipboard/stdin -> inputFiles/day05/<name>
 ./aoc new 2027
+./aoc completion install      # Tab completion (bash-completion, per user)
 ```
 
 A day is `kotlin/<year>/src/main/kotlin/dev/freunberger/aoc<year>/dayNN/DayNN.kt`:
