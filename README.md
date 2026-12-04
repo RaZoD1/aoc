@@ -7,22 +7,30 @@
 
 ## Kotlin
 
-One Gradle build: `utils` holds the shared helpers (`getInput`, `runLevels`, `Vec2`, grids, …), and each year is its own module.
-
 ```sh
 cd kotlin
-./aoc 2025 1          # run day 1 of 2025 (downloads the input first if it's missing)
-./aoc fetch 2026 3    # just download an input; `./aoc fetch 2026` gets every unlocked day
-./aoc 2023 5 2        # 2023 uses level1/level2 files: day 5, level 2
-./aoc new 2027        # scaffold a new year (12 day stubs + empty input files)
-./gradlew build       # compile everything
+./aoc run 2025 8              # solve once (fetches the input if missing)
+./aoc run 2025 8 --sample     # on inputFiles/day08/sample
+./aoc test 2025               # samples + known answers, exit 1 on a wrong one
+./aoc bench 2025 8            # cold run, then warm median/min/mean
+./aoc bench all --md          # table per year + all years
+./aoc fetch 2026 [day]
+./aoc sample 2026 5 [name]    # clipboard/stdin -> inputFiles/day05/<name>
+./aoc new 2027
 ```
 
-The same thing in plain Gradle: `./gradlew :2025:run -Pday=1` (`-Ppart=2` for 2023, `-Pmain=day05.Level2_2Kt` for anything else).
+A day is `kotlin/<year>/src/main/kotlin/dev/freunberger/aoc<year>/dayNN/DayNN.kt`:
 
-Inputs go in `kotlin/<year>/inputFiles/dayNN/{input,sample}`, and known answers in `inputFiles/day00/solutions` (one `part1,part2` line per day, starting at line 1). These files are gitignored.
+```kotlin
+val puzzle =
+    puzzle(2026, 4, name = "optional") {
+        part1(answer = 7920) { solveLevel1(it.lines) }
+        part2 { solveLevel2(it.lines) }
+        sample(part1 = 18, part2 = 9)
+    }
+```
 
-To download inputs, copy `.env.example` to `.env` in the repo root and set `AOC_SESSION` to the value of your adventofcode.com `session` cookie. `.env` is gitignored. 2023 reads inputs from `src/main/resources` instead.
+Each part parses its own `Input` and the timing includes that parsing; reading the file is not timed. Inputs and samples live in the gitignored `<year>/inputFiles/dayNN/`. For `fetch`, put `AOC_SESSION=<session cookie>` in `.env` in the repo root.
 
 ## Rust (2015)
 
@@ -30,3 +38,7 @@ To download inputs, copy `.env.example` to `.env` in the repo root and set `AOC_
 cd rust/2015
 cargo solve 01
 ```
+
+## AI
+
+The solutions are written by hand. The Kotlin run/test/bench tooling (`./aoc`, the `runner` module, `Puzzle.kt`, `Cli.kt` and `Input.kt` in `utils`) and the migration of old days to it were done with AI assistance.
