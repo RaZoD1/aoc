@@ -3,6 +3,8 @@
 #   ./aoc run   <year> <day> [--sample[=name]] [--part N]   solve once on the input (or a sample file)
 #   ./aoc test  <year|all> [day] [--verbose]                 check samples and known answers
 #   ./aoc bench <year|all> [day] [--part N] [--warmup 1s] [--time 3s] [--min-iter N] [--max-iter N] [--md] [--json FILE|-]
+#   ./aoc profile <year> <day> [--part N] [--sample[=name]] [--time 5s] [--top N] [--jfr FILE]
+#                                                            which lines of your solution take the time (and allocate)
 #   ./aoc <year> <day> [options]                             shorthand for run
 #     run/test/bench also take --timeout D: longest a part may run (default 15s, 0 = off)
 #     debug { … } in solutions prints in run (--no-debug: off), in test only with --debug, never in bench
@@ -87,7 +89,8 @@ EOF
     fi
     if [[ $prev == --part ]]; then COMPREPLY=($(compgen -W "1 2" -- "$cur")); return; fi
     [[ $prev == --warmup || $prev == --time || $prev == --min-iter || $prev == --max-iter || $prev == --timeout ]] && return
-    if [[ $prev == --json ]]; then
+    [[ $prev == --top ]] && return
+    if [[ $prev == --json || $prev == --jfr ]]; then
         compopt -o filenames 2>/dev/null; COMPREPLY=($(compgen -f -- "$cur")); return
     fi
 
@@ -97,6 +100,7 @@ EOF
             run) opts="--sample --sample= --part --timeout --no-debug" ;;
             test) opts="--verbose --timeout --debug" ;;
             bench) opts="--part --warmup --time --min-iter --max-iter --md --timeout --json" ;;
+            profile) opts="--part --sample --sample= --warmup --time --top --jfr --timeout" ;;
         esac
         COMPREPLY=($(compgen -W "$opts" -- "$cur"))
         [[ ${COMPREPLY[0]:-} == *= ]] && compopt -o nospace
@@ -104,13 +108,13 @@ EOF
     fi
 
     case $n in
-        0) COMPREPLY=($(compgen -W "run test bench fetch sample new completion $years" -- "$cur")) ;;
+        0) COMPREPLY=($(compgen -W "run test bench profile fetch sample new completion $years" -- "$cur")) ;;
         1) case $mode in
                test | bench) COMPREPLY=($(compgen -W "$years all" -- "$cur")) ;;
                completion) COMPREPLY=($(compgen -W "install uninstall" -- "$cur")) ;;
-               run | fetch | sample | new) COMPREPLY=($(compgen -W "$years" -- "$cur")) ;;
+               run | profile | fetch | sample | new) COMPREPLY=($(compgen -W "$years" -- "$cur")) ;;
            esac ;;
-        2) [[ $mode == run || $mode == test || $mode == bench || $mode == fetch || $mode == sample ]] && [[ $year != all ]] &&
+        2) [[ $mode == run || $mode == profile || $mode == test || $mode == bench || $mode == fetch || $mode == sample ]] && [[ $year != all ]] &&
                COMPREPLY=($(compgen -W "$(_aoc_days "$year")" -- "$cur")) ;;
         3) [[ $mode == sample ]] && COMPREPLY=($(compgen -W "$(printf '%s\n' sample sample2 $(_aoc_samples "$year" "$day") | sort -u)" -- "$cur")) ;;
     esac
@@ -243,7 +247,7 @@ KT
     echo "Scaffolded $year with $days days. Run with: ./aoc run $year 1 --sample"
     ;;
 
-run | test | bench)
+run | test | bench | profile)
     mode=$1; shift
     if [ "$mode" = run ] && [ $# -ge 2 ] && [[ $1 =~ ^[0-9]{4}$ ]] && [[ $2 =~ ^[0-9]{1,2}$ ]]; then
         input="$(day_dir "$1" "$2")/input"

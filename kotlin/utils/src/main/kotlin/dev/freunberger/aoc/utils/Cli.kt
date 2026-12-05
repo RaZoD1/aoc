@@ -21,6 +21,7 @@ object Cli {
   run   <year> <day> [--sample[=name]] [--part N] [--no-debug]
   test  <year|all> [day] [--verbose] [--debug]
   bench <year|all> [day] [--part N] [--warmup 1s] [--time 3s] [--min-iter N] [--max-iter N] [--md] [--json FILE|-]
+  profile <year> <day> [--part N] [--sample[=name]] [--warmup 1s] [--time 5s] [--top N] [--jfr FILE]
   all modes: --timeout D  longest a part may run (default 15s, 0 = off)
   debug { … } output: on in run, off in test (--debug), always off in bench"""
 
@@ -38,7 +39,7 @@ object Cli {
                 listOf(yearArg.toIntOrNull() ?: fail("Not a year: $yearArg"))
             }
         if (yearArg == "all" && day != null) fail("A day only makes sense with a single year")
-        if (mode == "run" && (yearArg == "all" || day == null)) fail("run needs a year and a day: run <year> <day>")
+        if ((mode == "run" || mode == "profile") && (yearArg == "all" || day == null)) fail("$mode needs a year and a day: $mode <year> <day>")
 
         val puzzlesByYear =
             years.associateWith { year ->
@@ -59,6 +60,7 @@ object Cli {
 
                 "test" -> testMode(puzzlesByYear, options)
                 "bench" -> benchMode(puzzlesByYear, options, singleDay = day != null)
+                "profile" -> profileMode(puzzlesByYear.values.single().single(), options)
                 else -> fail(USAGE)
             }
         warnAbandoned()
@@ -74,7 +76,7 @@ object Cli {
             when (mode) {
                 "run" -> options.debug != false
                 "test" -> options.debug == true
-                else -> if (options.debug == true) fail("No debug output in bench: it would skew the timings") else false
+                else -> if (options.debug == true) fail("No debug output in $mode: it would skew the timings") else false
             }
         configureDebug(on)
     }
@@ -93,6 +95,7 @@ object Cli {
                 "run" -> runMode(puzzle, options)
                 "test" -> testMode(byYear, options)
                 "bench" -> benchMode(byYear, options, singleDay = true)
+                "profile" -> profileMode(puzzle, options)
                 else -> fail(USAGE)
             }
         warnAbandoned()
@@ -135,6 +138,49 @@ object Cli {
             if (verdict.isFailure) ok = false
             val time = if (result.outcome is Outcome.TimedOut) "" else "  " + dim(formatDuration(result.nanos))
             println("  Part ${part.number}  ${verdict.render(result.outcome, expected)}$time")
+        }
+        return ok
+    }
+
+    // ---------------------------------------------------------------- profile
+
+    private fun profileMode(
+        puzzle: Puzzle,
+        options: Options,
+    ): Boolean {
+        val file = options.sample ?: "input"
+        val isSample = options.sample != null
+        println(bold(puzzle.label) + dim("  ($file)"))
+        val text = InputFiles.read(puzzle.year, puzzle.day, file) ?: return missingFile(puzzle, file)
+        val parts = selectedParts(puzzle, options)
+        var ok = true
+        for (part in parts) {
+            val expected = if (isSample) puzzle.samples.firstOrNull { it.file == file }?.expected?.get(part.number) else part.answer
+            // the cold run checks the part works (and isn't stuck) before profiling it
+            val cold = muted(true) { executeWithTimeout(part, text, isSample, file, options.timeout) }
+            val verdict = Verdict.of(cold.outcome, expected)
+            println()
+            println(bold("Part ${part.number}") + "  " + verdict.render(cold.outcome, expected))
+            if (cold.outcome !is Outcome.Value) {
+                ok = false
+                continue
+            }
+            if (verdict.isFailure) ok = false
+            val jfr =
+                options.jfr?.let { target ->
+                    val path = callerPath(target)
+                    if (parts.size == 1) path else path.resolveSibling(path.fileName.toString().removeSuffix(".jfr") + "-p${part.number}.jfr")
+                }
+            val settings =
+                Profiler.Settings(
+                    warmup = options.warmup ?: 1_000_000_000L,
+                    time = options.time ?: 5_000_000_000L,
+                    interval = java.time.Duration.ofMillis(1),
+                    top = options.top,
+                    keepJfr = jfr,
+                )
+            val result = muted(true) { Profiler.record(settings) { execute(part, text, isSample, file).nanos } }
+            Profiler.report(puzzle, result, settings)
         }
         return ok
     }
@@ -345,9 +391,7 @@ object Cli {
         if (target == "-") {
             println(doc.text)
         } else {
-            // relative to where ./aoc was called, not the kotlin dir the script switched to
-            val base = System.getenv("AOC_CALLER_CWD")?.let { java.nio.file.Path.of(it) } ?: java.nio.file.Path.of("")
-            val path = base.resolve(target).toAbsolutePath().normalize()
+            val path = callerPath(target)
             path.parent?.toFile()?.mkdirs()
             path.toFile().writeText(doc.text + "\n")
             System.err.println(dim("Wrote $path"))
@@ -499,6 +543,12 @@ object Cli {
 
     // ---------------------------------------------------------------- helpers
 
+    /** A path the user passed, relative to where ./aoc was called, not the kotlin dir the script switched to. */
+    private fun callerPath(target: String): java.nio.file.Path {
+        val base = System.getenv("AOC_CALLER_CWD")?.let { java.nio.file.Path.of(it) } ?: java.nio.file.Path.of("")
+        return base.resolve(target).toAbsolutePath().normalize()
+    }
+
     private fun selectedParts(
         puzzle: Puzzle,
         options: Options,
@@ -624,6 +674,9 @@ private class Options(
     val json: String?,
     /** null = the mode's default. */
     val debug: Boolean?,
+    /** profile: rows per table, and where to keep the recording */
+    val top: Int,
+    val jfr: String?,
 ) {
     companion object {
         fun parse(args: List<String>): Options {
@@ -638,6 +691,8 @@ private class Options(
             var timeout = 15_000_000_000L
             var json: String? = null
             var debug: Boolean? = null
+            var top = 15
+            var jfr: String? = null
 
             val it = args.iterator()
             fun value(flag: String): String = if (it.hasNext()) it.next() else bad("$flag needs a value")
@@ -657,10 +712,12 @@ private class Options(
                     "--json" -> json = inline ?: value(flag)
                     "--debug" -> debug = true
                     "--no-debug" -> debug = false
+                    "--top" -> top = (inline ?: value(flag)).toIntOrNull() ?: bad("--top needs a number")
+                    "--jfr" -> jfr = inline ?: value(flag)
                     else -> bad("Unknown option $arg")
                 }
             }
-            return Options(sample, part, verbose, warmup, time, minIter, maxIter, md, timeout, json, debug)
+            return Options(sample, part, verbose, warmup, time, minIter, maxIter, md, timeout, json, debug, top, jfr)
         }
 
         private fun bad(message: String): Nothing {
@@ -703,7 +760,7 @@ private fun ansi(
     s: String,
 ) = if (useColor) "\u001b[${code}m$s\u001b[0m" else s
 
-private fun bold(s: String) = ansi("1", s)
+internal fun bold(s: String) = ansi("1", s)
 
 internal fun dim(s: String) = ansi("2", s)
 
@@ -711,7 +768,7 @@ private fun red(s: String) = ansi("31", s)
 
 private fun green(s: String) = ansi("32", s)
 
-private fun yellow(s: String) = ansi("33", s)
+internal fun yellow(s: String) = ansi("33", s)
 
 private val ansiRegex = Regex("\u001b\\[[0-9;]*m")
 

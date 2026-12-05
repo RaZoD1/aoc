@@ -15,6 +15,7 @@ cd kotlin
 ./aoc bench 2025 8            # cold run, then warm median/min/mean
 ./aoc bench all --md          # table per year + all years
 ./aoc bench all --json b.json # raw numbers + machine/commit info
+./aoc profile 2026 5 --part 2  # which lines take the time and allocate (JFR, warm)
 ./aoc fetch 2026 [day]
 ./aoc sample 2026 5 [name]    # clipboard/stdin -> inputFiles/day05/<name>
 ./aoc new 2027
@@ -45,4 +46,4 @@ cargo solve 01
 
 ## AI
 
-The solutions are written by hand. The Kotlin run/test/bench tooling (`./aoc`, the `runner` module, `Puzzle.kt`, `Cli.kt` and `Input.kt` in `utils`) and the migration of old days to it were done with AI assistance.
+The solutions are written by hand. The Kotlin run/test/bench tooling (`./aoc`, the `runner` module, `Puzzle.kt`, `Cli.kt`, `Input.kt`, `Debug.kt` and `Profiler.kt` in `utils`) and the migration of old days to it were done with AI assistance.
