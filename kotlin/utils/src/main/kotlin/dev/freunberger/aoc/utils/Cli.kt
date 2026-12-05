@@ -24,7 +24,7 @@ object Cli {
   all modes: --timeout D  longest a part may run (default 15s, 0 = off)"""
 
     fun main(args: Array<String>) {
-        val positional = args.takeWhile { !it.startsWith("--") }
+        val positional = args.takeWhile { !it.startsWith("-") }
         val options = Options.parse(args.drop(positional.size))
         val mode = positional.getOrNull(0) ?: fail(USAGE)
         val yearArg = positional.getOrNull(1) ?: fail(USAGE)
@@ -37,6 +37,7 @@ object Cli {
                 listOf(yearArg.toIntOrNull() ?: fail("Not a year: $yearArg"))
             }
         if (yearArg == "all" && day != null) fail("A day only makes sense with a single year")
+        if (mode == "run" && (yearArg == "all" || day == null)) fail("run needs a year and a day: run <year> <day>")
 
         val puzzlesByYear =
             years.associateWith { year ->
@@ -51,8 +52,7 @@ object Cli {
         val ok =
             when (mode) {
                 "run" -> {
-                    val puzzle = puzzlesByYear.values.single().singleOrNull() ?: fail("run needs a single day")
-                    runMode(puzzle, options)
+                    runMode(puzzlesByYear.values.single().single(), options)
                 }
 
                 "test" -> testMode(puzzlesByYear, options)
@@ -68,7 +68,7 @@ object Cli {
         puzzle: Puzzle,
         args: List<String>,
     ) {
-        val mode = args.firstOrNull()?.takeIf { !it.startsWith("--") } ?: "run"
+        val mode = args.firstOrNull()?.takeIf { !it.startsWith("-") } ?: "run"
         val options = Options.parse(if (args.firstOrNull() == mode) args.drop(1) else args)
         val byYear = mapOf(puzzle.year to listOf(puzzle))
         val ok =
@@ -248,7 +248,9 @@ object Cli {
                         elapsed = 0L
                         while ((warm.size < options.minIter || elapsed < time) && warm.size < options.maxIter) {
                             val run = execute(part, text, false, "input")
-                            if (run.outcome != cold.outcome) inconsistent = true
+                            // compare like the checks do (toString), so arrays or classes without equals() don't count as different
+                            val outcome = run.outcome
+                            if (outcome !is Outcome.Value || outcome.text != (cold.outcome as Outcome.Value).text) inconsistent = true
                             warm += run.nanos
                             elapsed += run.nanos
                         }
@@ -519,7 +521,7 @@ private class Options(
                 val arg = it.next()
                 val (flag, inline) = arg.split("=", limit = 2).let { p -> p[0] to p.getOrNull(1) }
                 when (flag) {
-                    "--sample" -> sample = inline ?: "sample"
+                    "--sample" -> sample = inline?.ifEmpty { null } ?: "sample"
                     "--part" -> part = (inline ?: value(flag)).toIntOrNull() ?: bad("--part needs 1 or 2")
                     "--verbose", "-v" -> verbose = true
                     "--warmup" -> warmup = parseDuration(inline ?: value(flag))

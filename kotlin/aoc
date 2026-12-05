@@ -14,7 +14,8 @@
 # Downloading needs your adventofcode.com session cookie in <repo root>/.env:
 #   AOC_SESSION=53616c7465645f5f...
 set -euo pipefail
-cd "$(dirname "$0")"
+# Resolve symlinks, so an `aoc` link in ~/.local/bin works like ./aoc.
+cd "$(dirname "$(readlink -f "$0")")"
 
 usage() { awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 1; }
 
@@ -117,7 +118,7 @@ fi
 
 # Load ../.env (repo root) without executing it: only KEY=VALUE lines, optional quotes.
 if [ -f ../.env ]; then
-    while IFS='=' read -r key value; do
+    while IFS='=' read -r key value || [ -n "$key" ]; do  # last line may lack a newline
         [[ $key =~ ^[A-Z_][A-Z0-9_]*$ ]] || continue
         value=${value%$'\r'}; value=${value#[\"\']}; value=${value%[\"\']}
         export "$key=$value"
@@ -125,6 +126,9 @@ if [ -f ../.env ]; then
 fi
 
 day_dir() { printf '%s/inputFiles/day%02d' "$1" "$((10#$2))"; }
+
+# Validate before $2 hits bash arithmetic, which would fail with a cryptic error under set -e.
+need_day() { [[ ${1:-} =~ ^[0-9]{1,2}$ ]] || { echo "Not a day: '${1:-}'" >&2; exit 2; }; }
 
 # Unix time when a puzzle unlocks: midnight US Eastern on December <day>.
 unlock_time() { TZ=America/New_York date -d "$1-12-$(printf %02d "$((10#$2))") 00:00" +%s; }
@@ -168,6 +172,7 @@ fetch)
     year=$2
     [[ $year =~ ^[0-9]{4}$ ]] || usage
     if [ $# -ge 3 ]; then
+        need_day "$3"
         fetch_input "$year" "$3"
     else
         # Every scaffolded day that has already unlocked; one request at a time, politely spaced.
@@ -182,6 +187,7 @@ fetch)
 sample)
     [ $# -ge 3 ] || usage
     year=$2; day=$3; name=${4:-sample}
+    need_day "$day"
     file="$(day_dir "$year" "$day")/$name"
     mkdir -p "$(dirname "$file")"
     if [ -t 0 ]; then
@@ -232,7 +238,7 @@ KT
 
 run | test | bench)
     mode=$1; shift
-    if [ "$mode" = run ] && [ $# -ge 2 ] && [[ $1 =~ ^[0-9]{4}$ ]]; then
+    if [ "$mode" = run ] && [ $# -ge 2 ] && [[ $1 =~ ^[0-9]{4}$ ]] && [[ $2 =~ ^[0-9]{1,2}$ ]]; then
         input="$(day_dir "$1" "$2")/input"
         if [[ " $* " != *" --sample"* ]] && [ ! -s "$input" ]; then
             fetch_input "$1" "$2" quiet || echo "(continuing without input)" >&2
@@ -246,6 +252,6 @@ run | test | bench)
 
 *)
     [[ $1 =~ ^[0-9]{4}$ ]] || usage
-    exec "$0" run "$@"
+    exec ./aoc run "$@"  # we're in the script's directory now; $0 may have been relative to the old cwd
     ;;
 esac
