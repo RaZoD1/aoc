@@ -273,7 +273,7 @@ object Cli {
         println(if (md) "### $year" else bold("$year"))
         val shown = days.filter { !it.isEmpty }
         val withNames = shown.any { it.puzzle.name != null }
-        val header = listOf("Day", "Name", "P1 cold", "P1 median", "P2 cold", "P2 median", "Total")
+        val header = listOf("Day", "Name", "P1 cold", "P1 median", "P2 cold", "P2 median", "Total cold", "Total median")
         val rows =
             shown.map { d ->
                 fun cell(
@@ -298,6 +298,7 @@ object Cli {
                     cell(1, false),
                     cell(2, true),
                     cell(2, false),
+                    if (d.missing) "" else formatDuration(d.totalCold),
                     if (d.missing) "" else formatDuration(d.totalMedian),
                 )
             }
@@ -310,6 +311,7 @@ object Cli {
                 formatDuration(benched.sumOf { it.parts[1]?.median ?: 0L }),
                 formatDuration(benched.sumOf { it.parts[2]?.takeIf { p -> p.median != null }?.cold ?: 0L }),
                 formatDuration(benched.sumOf { it.parts[2]?.median ?: 0L }),
+                formatDuration(benched.sumOf { it.totalCold }),
                 formatDuration(benched.sumOf { it.totalMedian }),
             )
         val dropName = { r: List<String> -> if (withNames) r else r.filterIndexed { i, _ -> i != 1 } }
@@ -318,10 +320,10 @@ object Cli {
             rows.map(dropName),
             dropName(total),
             md,
-            rightAligned = if (withNames) setOf(2, 3, 4, 5, 6) else setOf(1, 2, 3, 4, 5),
+            rightAligned = if (withNames) setOf(2, 3, 4, 5, 6, 7) else setOf(1, 2, 3, 4, 5, 6),
         )
-        benched.maxByOrNull { it.totalMedian }?.let {
-            println(dim("Slowest: ${it.puzzle.label} (${formatDuration(it.totalMedian)} median)"))
+        benched.maxByOrNull { it.totalCold }?.let {
+            println(dim("Slowest: ${it.puzzle.label} (${formatDuration(it.totalCold)} cold, ${formatDuration(it.totalMedian)} median)"))
         }
         val skipped = days.filter { it.isEmpty }
         if (skipped.isNotEmpty()) {
@@ -335,17 +337,17 @@ object Cli {
     ) {
         println()
         println(if (md) "### All years" else bold("All years"))
-        val header = listOf("Year", "Days", "Total median", "Total cold", "Slowest day")
+        val header = listOf("Year", "Days", "Total cold", "Total median", "Slowest day (cold)")
         val rows =
             results.map { (year, days) ->
                 val benched = days.filter { !it.isEmpty }
-                val slowest = benched.maxByOrNull { it.totalMedian }
+                val slowest = benched.maxByOrNull { it.totalCold }
                 listOf(
                     "$year",
                     "${benched.size}",
-                    formatDuration(benched.sumOf { it.totalMedian }),
                     formatDuration(benched.sumOf { it.totalCold }),
-                    slowest?.let { "%02d".format(it.puzzle.day) + (it.puzzle.name?.let { n -> " $n" } ?: "") + " (${formatDuration(it.totalMedian)})" } ?: "",
+                    formatDuration(benched.sumOf { it.totalMedian }),
+                    slowest?.let { "%02d".format(it.puzzle.day) + (it.puzzle.name?.let { n -> " $n" } ?: "") + " (${formatDuration(it.totalCold)})" } ?: "",
                 )
             }
         val all = results.values.flatten().filter { !it.isEmpty }
@@ -353,8 +355,8 @@ object Cli {
             listOf(
                 "Total",
                 "${all.size}",
-                formatDuration(all.sumOf { it.totalMedian }),
                 formatDuration(all.sumOf { it.totalCold }),
+                formatDuration(all.sumOf { it.totalMedian }),
                 "",
             )
         printTable(header, rows, total, md, rightAligned = setOf(1, 2, 3))
