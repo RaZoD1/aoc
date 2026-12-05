@@ -5,6 +5,7 @@
 #   ./aoc bench <year|all> [day] [--part N] [--warmup 1s] [--time 3s] [--min-iter N] [--max-iter N] [--md] [--json FILE|-]
 #   ./aoc <year> <day> [options]                             shorthand for run
 #     run/test/bench also take --timeout D: longest a part may run (default 15s, 0 = off)
+#     AOC_HEAP=4g ./aoc ...  sets the runner's max heap (default: the JVM's, 1/4 of RAM)
 #   ./aoc fetch <year> [day]          download puzzle input(s); without a day, every unlocked day of that year
 #   ./aoc sample <year> <day> [name]  save the clipboard (or stdin) as inputFiles/dayNN/<name> (default: sample)
 #   ./aoc new <year> [days]           scaffold a new year (default 12 days)
@@ -252,6 +253,8 @@ run | test | bench)
     # Build the runner, then start it directly: no Gradle daemon in the measured process,
     # real stdin/tty, and a plain exit code (non-zero when a check fails).
     ./gradlew -q --console=plain :runner:installDist
+    # read by the start script that installDist generates
+    [ -n "${AOC_HEAP:-}" ] && export RUNNER_OPTS="${RUNNER_OPTS:-} -Xmx$AOC_HEAP"
     exec runner/build/install/runner/bin/runner "$mode" "$@"
     ;;
 

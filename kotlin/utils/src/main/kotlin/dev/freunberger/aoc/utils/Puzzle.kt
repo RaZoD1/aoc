@@ -103,6 +103,9 @@ sealed interface Outcome {
 
     data object NotImplemented : Outcome
 
+    /** The part exhausted the heap; its memory was released again (see [execute]). */
+    data object OutOfMemory : Outcome
+
     data class TimedOut(
         val afterNanos: Long,
     ) : Outcome
@@ -117,7 +120,16 @@ class Timed(
     val nanos: Long,
 )
 
-/** Runs [part] once on a fresh [Input]; exceptions and `TODO()` become outcomes. */
+/** Set once a part ran out of memory: the GC churn around it can skew timings measured right after. */
+@Volatile
+var memoryExhausted = false
+    private set
+
+/**
+ * Runs [part] once on a fresh [Input]; exceptions, errors and `TODO()` become outcomes, so one part can't
+ * end the run. After an [OutOfMemoryError] the part's data is unreachable (its frames are gone), so a GC
+ * gets the heap back and later parts run normally.
+ */
 fun execute(
     part: Part,
     text: String,
@@ -131,12 +143,18 @@ fun execute(
             Outcome.Value(part.solve(input))
         } catch (e: NotImplementedError) {
             Outcome.NotImplemented
-        } catch (e: StackOverflowError) {
-            Outcome.Failed(e)
-        } catch (e: Exception) {
+        } catch (_: OutOfMemoryError) {
+            Outcome.OutOfMemory
+        } catch (e: Throwable) {
+            // also Errors: StackOverflowError, AssertionError, ExceptionInInitializerError, ...
             Outcome.Failed(e)
         }
-    return Timed(outcome, System.nanoTime() - start)
+    val nanos = System.nanoTime() - start
+    if (outcome == Outcome.OutOfMemory) {
+        memoryExhausted = true
+        System.gc()
+    }
+    return Timed(outcome, nanos)
 }
 
 /** Set once a part timed out: its thread can't be stopped and keeps using a core until the process exits. */
@@ -168,8 +186,9 @@ fun executeWithTimeout(
         abandonedPartRunning = true
         return Timed(Outcome.TimedOut(timeoutNanos), timeoutNanos)
     }
-    // join() happens-before: the worker's write to result is visible here
-    return result!!
+    // join() happens-before: the worker's write to result is visible here. Null only if the worker died
+    // outside execute(), e.g. an OutOfMemoryError while storing the result.
+    return result ?: Timed(Outcome.Failed(IllegalStateException("part thread died without a result")), 0)
 }
 
 /** Loads `dev.freunberger.aoc<year>.dayNN.DayNNKt.puzzle`, or null if that day has no puzzle. */

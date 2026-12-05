@@ -87,6 +87,11 @@ object Cli {
         if (abandonedPartRunning) {
             System.err.println(yellow("Note: a timed-out part kept running on another core; timings measured after it may be skewed."))
         }
+        if (memoryExhausted) {
+            System.err.println(
+                yellow("Note: a part ran out of memory (heap: ${Runtime.getRuntime().maxMemory() / (1 shl 20)} MiB, set AOC_HEAP to change it); timings right after it may be skewed."),
+            )
+        }
     }
 
     // ---------------------------------------------------------------- run
@@ -556,6 +561,7 @@ private enum class Verdict(
                 }
 
             Outcome.NotImplemented -> "${mark()} ${dim("not implemented")}"
+            Outcome.OutOfMemory -> "${mark()} ${red("out of memory")}"
             is Outcome.TimedOut -> "${mark()} ${red("timed out after ${formatDuration(outcome.afterNanos)}")}"
             is Outcome.Failed -> "${mark()} ${red(outcome.error.toString())}\n" + outcome.error.stackTraceSummary()
         }
@@ -574,6 +580,7 @@ private enum class Verdict(
                     }
 
                 Outcome.NotImplemented -> TODO
+                Outcome.OutOfMemory -> ERROR
                 is Outcome.TimedOut -> TIMEOUT
                 is Outcome.Failed -> ERROR
             }
