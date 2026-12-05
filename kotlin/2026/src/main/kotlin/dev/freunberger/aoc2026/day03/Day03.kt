@@ -93,6 +93,8 @@ val puzzle =
     puzzle(2026, 3) {
         part1(answer = 322) { solveLevel1(it.grid) }
         part2(answer = 1281) { solveLevel2(it.grid) }
+        sample("sample_p1", part1 = 5)
+        sample("sample_p2", part2 = 6)
     }
 
 fun main(args: Array<String>) = puzzle.main(args)

@@ -24,6 +24,7 @@ val puzzle =
     puzzle(2026, 1) {
         part1(answer = 126865256) { solveLevel1(it.lines) }
         part2(answer = 22929900) { solveLevel2(it.lines) }
+        sample(part1 = 186276, part2 = 193050)
     }
 
 fun main(args: Array<String>) = puzzle.main(args)
