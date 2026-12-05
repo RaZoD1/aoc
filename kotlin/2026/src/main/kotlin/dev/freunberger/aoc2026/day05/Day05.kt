@@ -116,7 +116,7 @@ data class Microwave(
 
             for (btn in this.btns) {
                 val newTime = btn.apply(time)
-                if (!newTime.hasAtMost4DecimalDigits()) continue
+                if (newTime > maxTime) continue
                 if (visited[newTime]) continue
                 queue.add(newTime)
             }
@@ -125,8 +125,6 @@ data class Microwave(
         return sum
     }
 }
-
-fun Int.hasAtMost4DecimalDigits(): Boolean = (this / 10_000) == 0
 
 fun solveLevel1(lines: List<String>): Long {
     val m = Microwave.parse(lines.single())
