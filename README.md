@@ -14,6 +14,7 @@ cd kotlin
 ./aoc test 2025               # samples + known answers, exit 1 on a wrong one
 ./aoc bench 2025 8            # cold run, then warm median/min/mean
 ./aoc bench all --md          # table per year + all years
+./aoc bench all --json b.json # raw numbers + machine/commit info
 ./aoc fetch 2026 [day]
 ./aoc sample 2026 5 [name]    # clipboard/stdin -> inputFiles/day05/<name>
 ./aoc new 2027

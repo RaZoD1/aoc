@@ -20,7 +20,7 @@ object Cli {
     private const val USAGE = """Usage:
   run   <year> <day> [--sample[=name]] [--part N]
   test  <year|all> [day] [--verbose]
-  bench <year|all> [day] [--part N] [--warmup 1s] [--time 3s] [--min-iter N] [--max-iter N] [--md]
+  bench <year|all> [day] [--part N] [--warmup 1s] [--time 3s] [--min-iter N] [--max-iter N] [--md] [--json FILE|-]
   all modes: --timeout D  longest a part may run (default 15s, 0 = off)"""
 
     fun main(args: Array<String>) {
@@ -206,22 +206,29 @@ object Cli {
     ): Boolean {
         val warmup = options.warmup ?: if (singleDay) 1_000_000_000L else 300_000_000L
         val time = options.time ?: if (singleDay) 3_000_000_000L else 1_000_000_000L
+        // when and on what the bench started: the checkout may change while it runs
+        val started = java.time.OffsetDateTime.now().withNano(0).toString() to gitCommit()
         var ok = true
         val yearResults = mutableMapOf<Int, List<DayBench>>()
 
-        if (!options.md) println(dim("warmup ${formatDuration(warmup)}, measure ${formatDuration(time)} per part"))
+        // --json - : stdout carries only the JSON, so no tables and no solution output
+        val tables = options.json != "-"
+        if (tables && !options.md) println(dim("warmup ${formatDuration(warmup)}, measure ${formatDuration(time)} per part"))
         for ((year, puzzles) in puzzlesByYear) {
             val days =
                 puzzles.map { puzzle ->
                     if (!singleDay && !options.md) System.err.print("\rbenching ${puzzle.label} ...".padEnd(60))
-                    benchDay(puzzle, options, warmup, time, showOutput = singleDay)
+                    benchDay(puzzle, options, warmup, time, showOutput = singleDay && tables)
                 }
             if (!singleDay && !options.md) System.err.print("\r" + " ".repeat(60) + "\r")
             if (days.any { d -> d.parts.values.any { it.verdict.isFailure } }) ok = false
             yearResults[year] = days
-            if (singleDay) printDayDetail(days.single()) else printYearTable(year, days, options.md)
+            if (tables) {
+                if (singleDay) printDayDetail(days.single()) else printYearTable(year, days, options.md)
+            }
         }
-        if (yearResults.size > 1) printAllYears(yearResults, options.md)
+        if (tables && yearResults.size > 1) printAllYears(yearResults, options.md)
+        options.json?.let { writeBenchJson(it, started, yearResults, warmup, time, options.timeout) }
         return ok
     }
 
@@ -260,6 +267,94 @@ object Cli {
             }
         return DayBench(puzzle, parts, missing = false)
     }
+
+    /** Raw bench data (nanoseconds, one entry per part) plus the context needed to compare runs later. */
+    private fun writeBenchJson(
+        target: String,
+        started: Pair<String, String?>,
+        results: Map<Int, List<DayBench>>,
+        warmup: Long,
+        time: Long,
+        timeout: Long,
+    ) {
+        val entries =
+            results.values.flatten().filter { !it.missing }.flatMap { day ->
+                day.parts.values.map { pb ->
+                    val warm =
+                        if (pb.warm.isEmpty()) {
+                            null
+                        } else {
+                            val mean = pb.warm.average()
+                            val sd = sqrt(pb.warm.sumOf { (it - mean) * (it - mean) } / pb.warm.size)
+                            Json.obj(
+                                "runs" to pb.warm.size,
+                                "medianNs" to pb.median,
+                                "minNs" to pb.warm.min(),
+                                "meanNs" to mean.toLong(),
+                                "sdNs" to sd.toLong(),
+                            )
+                        }
+                    Json.obj(
+                        "year" to day.puzzle.year,
+                        "day" to day.puzzle.day,
+                        "name" to day.puzzle.name,
+                        "part" to pb.part,
+                        "status" to pb.verdict.name.lowercase(),
+                        "coldNs" to (if (pb.outcome is Outcome.Value) pb.cold else null),
+                        "inconsistent" to pb.inconsistent,
+                        "warm" to warm,
+                    )
+                }
+            }
+        val doc =
+            Json.obj(
+                "date" to started.first,
+                "commit" to started.second,
+                "machine" to
+                    Json.obj(
+                        "cpu" to cpuModel(),
+                        "cores" to Runtime.getRuntime().availableProcessors(),
+                        "os" to "${System.getProperty("os.name")} ${System.getProperty("os.version")}",
+                        "jvm" to "${System.getProperty("java.vm.name")} ${System.getProperty("java.runtime.version")}",
+                    ),
+                "settings" to Json.obj("warmupNs" to warmup, "timeNs" to time, "timeoutNs" to timeout),
+                "results" to Json.Raw(entries.joinToString(",\n    ", "[\n    ", "\n  ]") { it.text }),
+            )
+        if (target == "-") {
+            println(doc.text)
+        } else {
+            // relative to where ./aoc was called, not the kotlin dir the script switched to
+            val base = System.getenv("AOC_CALLER_CWD")?.let { java.nio.file.Path.of(it) } ?: java.nio.file.Path.of("")
+            val path = base.resolve(target).toAbsolutePath().normalize()
+            path.parent?.toFile()?.mkdirs()
+            path.toFile().writeText(doc.text + "\n")
+            System.err.println(dim("Wrote $path"))
+        }
+    }
+
+    private fun gitCommit(): String? =
+        try {
+            fun git(vararg args: String) =
+                ProcessBuilder("git", *args)
+                    .directory(InputFiles.rootDir.toFile())
+                    .redirectErrorStream(true)
+                    .start()
+                    .let { p -> p.inputStream.bufferedReader().readText().trim().takeIf { p.waitFor() == 0 } }
+            git("rev-parse", "--short", "HEAD")?.let { hash ->
+                if (git("status", "--porcelain").isNullOrEmpty()) hash else "$hash+dirty"
+            }
+        } catch (_: Exception) {
+            null
+        }
+
+    private fun cpuModel(): String? =
+        try {
+            java.io.File("/proc/cpuinfo").useLines { lines ->
+                lines.firstOrNull { it.startsWith("model name") }?.substringAfter(":")?.trim()
+            }
+        } catch (_: Exception) {
+            null
+        }
 
     private fun printDayDetail(day: DayBench) {
         println(bold(day.puzzle.label))
@@ -502,6 +597,7 @@ private class Options(
     val maxIter: Int,
     val md: Boolean,
     val timeout: Long,
+    val json: String?,
 ) {
     companion object {
         fun parse(args: List<String>): Options {
@@ -514,6 +610,7 @@ private class Options(
             var maxIter = 100_000
             var md = false
             var timeout = 15_000_000_000L
+            var json: String? = null
 
             val it = args.iterator()
             fun value(flag: String): String = if (it.hasNext()) it.next() else bad("$flag needs a value")
@@ -530,10 +627,11 @@ private class Options(
                     "--max-iter" -> maxIter = (inline ?: value(flag)).toIntOrNull() ?: bad("--max-iter needs a number")
                     "--md" -> md = true
                     "--timeout" -> timeout = parseDuration(inline ?: value(flag))
+                    "--json" -> json = inline ?: value(flag)
                     else -> bad("Unknown option $arg")
                 }
             }
-            return Options(sample, part, verbose, warmup, time, minIter, maxIter, md, timeout)
+            return Options(sample, part, verbose, warmup, time, minIter, maxIter, md, timeout, json)
         }
 
         private fun bad(message: String): Nothing {
@@ -621,4 +719,36 @@ private fun printTable(
         println(dim("─".repeat(widths.sum() + 2 * (widths.size - 1))))
         println(bold(line(footer)))
     }
+}
+
+/** Just enough JSON for the bench export: values are rendered when the object is built. */
+private object Json {
+    class Raw(
+        val text: String,
+    )
+
+    fun obj(vararg fields: Pair<String, Any?>): Raw =
+        Raw(fields.joinToString(", ", "{ ", " }") { (k, v) -> "${str(k)}: ${value(v)}" })
+
+    private fun value(v: Any?): String =
+        when (v) {
+            null -> "null"
+            is Raw -> v.text
+            is Boolean, is Int, is Long -> v.toString()
+            else -> str(v.toString())
+        }
+
+    private fun str(s: String): String =
+        buildString {
+            append('"')
+            for (c in s) {
+                when {
+                    c == '"' -> append("\\\"")
+                    c == '\\' -> append("\\\\")
+                    c < ' ' -> append("\\u%04x".format(c.code))
+                    else -> append(c)
+                }
+            }
+            append('"')
+        }
 }

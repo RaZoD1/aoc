@@ -2,7 +2,7 @@
 # Usage:
 #   ./aoc run   <year> <day> [--sample[=name]] [--part N]   solve once on the input (or a sample file)
 #   ./aoc test  <year|all> [day] [--verbose]                 check samples and known answers
-#   ./aoc bench <year|all> [day] [--part N] [--warmup 1s] [--time 3s] [--min-iter N] [--max-iter N] [--md]
+#   ./aoc bench <year|all> [day] [--part N] [--warmup 1s] [--time 3s] [--min-iter N] [--max-iter N] [--md] [--json FILE|-]
 #   ./aoc <year> <day> [options]                             shorthand for run
 #     run/test/bench also take --timeout D: longest a part may run (default 15s, 0 = off)
 #   ./aoc fetch <year> [day]          download puzzle input(s); without a day, every unlocked day of that year
@@ -15,6 +15,8 @@
 #   AOC_SESSION=53616c7465645f5f...
 set -euo pipefail
 # Resolve symlinks, so an `aoc` link in ~/.local/bin works like ./aoc.
+# Relative paths the user passes (--json) refer to where ./aoc was called from.
+export AOC_CALLER_CWD=$PWD
 cd "$(dirname "$(readlink -f "$0")")"
 
 usage() { awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit 1; }
@@ -61,7 +63,7 @@ EOF
     for w in "${words[@]:1:cword-1}"; do
         if [[ -n $skip ]]; then skip=; continue; fi
         case $w in
-            --part | --warmup | --time | --min-iter | --max-iter | --timeout) skip=1 ;;
+            --part | --warmup | --time | --min-iter | --max-iter | --timeout | --json) skip=1 ;;
             -*) ;;
             *) pos+=("$w") ;;
         esac
@@ -83,13 +85,16 @@ EOF
     fi
     if [[ $prev == --part ]]; then COMPREPLY=($(compgen -W "1 2" -- "$cur")); return; fi
     [[ $prev == --warmup || $prev == --time || $prev == --min-iter || $prev == --max-iter || $prev == --timeout ]] && return
+    if [[ $prev == --json ]]; then
+        compopt -o filenames 2>/dev/null; COMPREPLY=($(compgen -f -- "$cur")); return
+    fi
 
     if [[ $cur == -* ]]; then
         local opts
         case $mode in
             run) opts="--sample --sample= --part --timeout" ;;
             test) opts="--verbose --timeout" ;;
-            bench) opts="--part --warmup --time --min-iter --max-iter --md --timeout" ;;
+            bench) opts="--part --warmup --time --min-iter --max-iter --md --timeout --json" ;;
         esac
         COMPREPLY=($(compgen -W "$opts" -- "$cur"))
         [[ ${COMPREPLY[0]:-} == *= ]] && compopt -o nospace
