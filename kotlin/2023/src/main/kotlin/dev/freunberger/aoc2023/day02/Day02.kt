@@ -54,8 +54,8 @@ fun solveLevel2(lines: List<String>): Int = lines.sumOf { getPower(it) }
 
 val puzzle =
     puzzle(2023, 2) {
-        part1 { solveLevel1(it.lines) }
-        part2 { solveLevel2(it.lines) }
+        part1(answer = 2505) { solveLevel1(it.lines) }
+        part2(answer = 70265) { solveLevel2(it.lines) }
     }
 
 fun main(args: Array<String>) = puzzle.main(args)

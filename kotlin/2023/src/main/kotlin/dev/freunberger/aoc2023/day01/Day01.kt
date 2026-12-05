@@ -91,8 +91,8 @@ fun solveLevel2(lines: List<String>): Int = lines.sumOf { getCalibrationValue2(i
 
 val puzzle =
     puzzle(2023, 1) {
-        part1 { solveLevel1(it.lines) }
-        part2 { solveLevel2(it.lines) }
+        part1(answer = 54159) { solveLevel1(it.lines) }
+        part2(answer = 53866) { solveLevel2(it.lines) }
     }
 
 fun main(args: Array<String>) = puzzle.main(args)

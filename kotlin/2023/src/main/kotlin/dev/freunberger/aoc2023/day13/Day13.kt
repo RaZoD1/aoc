@@ -165,8 +165,8 @@ class Day13lvl2() : Level() {
 
 val puzzle =
     puzzle(2023, 13) {
-        part1 { Day13lvl1().solve(it) }
-        part2 { Day13lvl2().solve(it) }
+        part1(answer = 30535) { Day13lvl1().solve(it) }
+        part2(answer = 30844) { Day13lvl2().solve(it) }
     }
 
 fun main(args: Array<String>) = puzzle.main(args)
