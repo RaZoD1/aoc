@@ -139,7 +139,7 @@ fun solveLevel2(lines: List<String>): Long {
 }
 
 val puzzle =
-    puzzle(2026, 5) {
+    puzzle(2026, 5, "Rhythmic Factory") {
         part1(23055L) { solveLevel1(it.lines) }
         part2(38595490L) { solveLevel2(it.lines) }
         sample(part1 = 4268L, part2 = 35332647L)

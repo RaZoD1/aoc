@@ -63,7 +63,7 @@ fun solveLevel2(lines: List<String>): Long {
 }
 
 val puzzle =
-    puzzle(2026, 4) {
+    puzzle(2026, 4, "Perilous Pier") {
         part1(answer = 7920) { solveLevel1(it.lines) }
         part2(answer = 1912) { solveLevel2(it.lines) }
         sample("sample_p1", part1 = 16)
