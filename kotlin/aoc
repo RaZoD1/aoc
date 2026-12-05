@@ -4,6 +4,7 @@
 #   ./aoc test  <year|all> [day] [--verbose]                 check samples and known answers
 #   ./aoc bench <year|all> [day] [--part N] [--warmup 1s] [--time 3s] [--min-iter N] [--max-iter N] [--md]
 #   ./aoc <year> <day> [options]                             shorthand for run
+#     run/test/bench also take --timeout D: longest a part may run (default 15s, 0 = off)
 #   ./aoc fetch <year> [day]          download puzzle input(s); without a day, every unlocked day of that year
 #   ./aoc sample <year> <day> [name]  save the clipboard (or stdin) as inputFiles/dayNN/<name> (default: sample)
 #   ./aoc new <year> [days]           scaffold a new year (default 12 days)
@@ -59,7 +60,7 @@ EOF
     for w in "${words[@]:1:cword-1}"; do
         if [[ -n $skip ]]; then skip=; continue; fi
         case $w in
-            --part | --warmup | --time | --min-iter | --max-iter) skip=1 ;;
+            --part | --warmup | --time | --min-iter | --max-iter | --timeout) skip=1 ;;
             -*) ;;
             *) pos+=("$w") ;;
         esac
@@ -80,14 +81,14 @@ EOF
         return
     fi
     if [[ $prev == --part ]]; then COMPREPLY=($(compgen -W "1 2" -- "$cur")); return; fi
-    [[ $prev == --warmup || $prev == --time || $prev == --min-iter || $prev == --max-iter ]] && return
+    [[ $prev == --warmup || $prev == --time || $prev == --min-iter || $prev == --max-iter || $prev == --timeout ]] && return
 
     if [[ $cur == -* ]]; then
         local opts
         case $mode in
-            run) opts="--sample --sample= --part" ;;
-            test) opts="--verbose" ;;
-            bench) opts="--part --warmup --time --min-iter --max-iter --md" ;;
+            run) opts="--sample --sample= --part --timeout" ;;
+            test) opts="--verbose --timeout" ;;
+            bench) opts="--part --warmup --time --min-iter --max-iter --md --timeout" ;;
         esac
         COMPREPLY=($(compgen -W "$opts" -- "$cur"))
         [[ ${COMPREPLY[0]:-} == *= ]] && compopt -o nospace

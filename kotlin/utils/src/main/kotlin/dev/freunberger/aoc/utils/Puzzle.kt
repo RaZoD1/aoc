@@ -103,6 +103,10 @@ sealed interface Outcome {
 
     data object NotImplemented : Outcome
 
+    data class TimedOut(
+        val afterNanos: Long,
+    ) : Outcome
+
     data class Failed(
         val error: Throwable,
     ) : Outcome
@@ -133,6 +137,39 @@ fun execute(
             Outcome.Failed(e)
         }
     return Timed(outcome, System.nanoTime() - start)
+}
+
+/** Set once a part timed out: its thread can't be stopped and keeps using a core until the process exits. */
+@Volatile
+var abandonedPartRunning = false
+    private set
+
+/**
+ * [execute] on its own thread, giving up after [timeoutNanos] (0 = no limit). The JVM can't kill a thread,
+ * so a timed-out part is interrupted and left running as a daemon; the process exit ends it.
+ */
+fun executeWithTimeout(
+    part: Part,
+    text: String,
+    isSample: Boolean,
+    name: String,
+    timeoutNanos: Long,
+): Timed {
+    if (timeoutNanos <= 0) return execute(part, text, isSample, name)
+    var result: Timed? = null
+    val worker =
+        Thread({ result = execute(part, text, isSample, name) }, "part${part.number}").apply {
+            isDaemon = true
+            start()
+        }
+    worker.join(timeoutNanos / 1_000_000, (timeoutNanos % 1_000_000).toInt())
+    if (worker.isAlive) {
+        worker.interrupt()
+        abandonedPartRunning = true
+        return Timed(Outcome.TimedOut(timeoutNanos), timeoutNanos)
+    }
+    // join() happens-before: the worker's write to result is visible here
+    return result!!
 }
 
 /** Loads `dev.freunberger.aoc<year>.dayNN.DayNNKt.puzzle`, or null if that day has no puzzle. */

@@ -12,13 +12,16 @@ import kotlin.system.exitProcess
  * run   <year> <day> [--sample[=name]] [--part N]
  * test  <year|all> [day] [--verbose]
  * bench <year|all> [day] [--part N] [--warmup 1s] [--time 3s] [--min-iter 1] [--max-iter 100000] [--md]
+ *
+ * Every mode takes `--timeout D` (default 15s, 0 = off): the longest a single part may run.
  * ```
  */
 object Cli {
     private const val USAGE = """Usage:
   run   <year> <day> [--sample[=name]] [--part N]
   test  <year|all> [day] [--verbose]
-  bench <year|all> [day] [--part N] [--warmup 1s] [--time 3s] [--min-iter N] [--max-iter N] [--md]"""
+  bench <year|all> [day] [--part N] [--warmup 1s] [--time 3s] [--min-iter N] [--max-iter N] [--md]
+  all modes: --timeout D  longest a part may run (default 15s, 0 = off)"""
 
     fun main(args: Array<String>) {
         val positional = args.takeWhile { !it.startsWith("--") }
@@ -56,6 +59,7 @@ object Cli {
                 "bench" -> benchMode(puzzlesByYear, options, singleDay = day != null)
                 else -> fail(USAGE)
             }
+        warnAbandoned()
         exitProcess(if (ok) 0 else 1)
     }
 
@@ -74,7 +78,15 @@ object Cli {
                 "bench" -> benchMode(byYear, options, singleDay = true)
                 else -> fail(USAGE)
             }
-        if (!ok) exitProcess(1)
+        warnAbandoned()
+        // exitProcess also ends a timed-out part's thread (daemon threads alone wouldn't block, but be explicit)
+        exitProcess(if (ok) 0 else 1)
+    }
+
+    private fun warnAbandoned() {
+        if (abandonedPartRunning) {
+            System.err.println(yellow("Note: a timed-out part kept running on another core; timings measured after it may be skewed."))
+        }
     }
 
     // ---------------------------------------------------------------- run
@@ -96,10 +108,11 @@ object Cli {
                 } else {
                     part.answer
                 }
-            val result = execute(part, text, isSample, file)
+            val result = executeWithTimeout(part, text, isSample, file, options.timeout)
             val verdict = Verdict.of(result.outcome, expected)
             if (verdict.isFailure) ok = false
-            println("  Part ${part.number}  ${verdict.render(result.outcome, expected)}  ${dim(formatDuration(result.nanos))}")
+            val time = if (result.outcome is Outcome.TimedOut) "" else "  " + dim(formatDuration(result.nanos))
+            println("  Part ${part.number}  ${verdict.render(result.outcome, expected)}$time")
         }
         return ok
     }
@@ -144,9 +157,10 @@ object Cli {
                     skipped++
                     continue
                 }
-                val result = muted(!options.verbose) { execute(part, text, file != "input", file) }
+                val result = muted(!options.verbose) { executeWithTimeout(part, text, file != "input", file, options.timeout) }
                 val verdict = Verdict.of(result.outcome, expected)
-                println(prefix + verdict.render(result.outcome, expected) + "  " + dim(formatDuration(result.nanos)))
+                val time = if (result.outcome is Outcome.TimedOut) "" else "  " + dim(formatDuration(result.nanos))
+                println(prefix + verdict.render(result.outcome, expected) + time)
                 when {
                     verdict == Verdict.OK -> passed++
                     verdict.isFailure -> failed++
@@ -221,7 +235,9 @@ object Cli {
         val text = InputFiles.read(puzzle.year, puzzle.day, "input") ?: return DayBench(puzzle, emptyMap(), missing = true)
         val parts =
             selectedParts(puzzle, options).associate { part ->
-                val cold = muted(!showOutput) { execute(part, text, false, "input") }
+                // Only the cold run is guarded: a thread per warm run would distort µs timings,
+                // and a part that finished once in time finishes again.
+                val cold = muted(!showOutput) { executeWithTimeout(part, text, false, "input", options.timeout) }
                 val verdict = Verdict.of(cold.outcome, part.answer)
                 val warm = mutableListOf<Long>()
                 var inconsistent = false
@@ -409,6 +425,7 @@ private enum class Verdict(
     UNVERIFIED(false),
     TODO(false),
     ERROR(true),
+    TIMEOUT(true),
     ;
 
     fun mark() =
@@ -418,12 +435,14 @@ private enum class Verdict(
             UNVERIFIED -> yellow("?")
             TODO -> dim("–")
             ERROR -> red("!")
+            TIMEOUT -> red("⏱")
         }
 
     fun shortText() =
         when (this) {
             TODO -> "todo"
             ERROR -> "error"
+            TIMEOUT -> "timeout"
             else -> ""
         }
 
@@ -440,6 +459,7 @@ private enum class Verdict(
                 }
 
             Outcome.NotImplemented -> "${mark()} ${dim("not implemented")}"
+            is Outcome.TimedOut -> "${mark()} ${red("timed out after ${formatDuration(outcome.afterNanos)}")}"
             is Outcome.Failed -> "${mark()} ${red(outcome.error.toString())}\n" + outcome.error.stackTraceSummary()
         }
 
@@ -457,6 +477,7 @@ private enum class Verdict(
                     }
 
                 Outcome.NotImplemented -> TODO
+                is Outcome.TimedOut -> TIMEOUT
                 is Outcome.Failed -> ERROR
             }
     }
@@ -478,6 +499,7 @@ private class Options(
     val minIter: Int,
     val maxIter: Int,
     val md: Boolean,
+    val timeout: Long,
 ) {
     companion object {
         fun parse(args: List<String>): Options {
@@ -489,6 +511,7 @@ private class Options(
             var minIter = 1
             var maxIter = 100_000
             var md = false
+            var timeout = 15_000_000_000L
 
             val it = args.iterator()
             fun value(flag: String): String = if (it.hasNext()) it.next() else bad("$flag needs a value")
@@ -504,10 +527,11 @@ private class Options(
                     "--min-iter" -> minIter = (inline ?: value(flag)).toIntOrNull() ?: bad("--min-iter needs a number")
                     "--max-iter" -> maxIter = (inline ?: value(flag)).toIntOrNull() ?: bad("--max-iter needs a number")
                     "--md" -> md = true
+                    "--timeout" -> timeout = parseDuration(inline ?: value(flag))
                     else -> bad("Unknown option $arg")
                 }
             }
-            return Options(sample, part, verbose, warmup, time, minIter, maxIter, md)
+            return Options(sample, part, verbose, warmup, time, minIter, maxIter, md, timeout)
         }
 
         private fun bad(message: String): Nothing {
