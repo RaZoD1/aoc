@@ -137,6 +137,7 @@ fun execute(
     name: String,
 ): Timed {
     val input = Input(text, isSample, name)
+    Debug.enter(if (isSample) "p${part.number} $name" else "p${part.number}", isSample)
     val start = System.nanoTime()
     val outcome =
         try {
@@ -150,6 +151,7 @@ fun execute(
             Outcome.Failed(e)
         }
     val nanos = System.nanoTime() - start
+    Debug.exit()
     if (outcome == Outcome.OutOfMemory) {
         memoryExhausted = true
         System.gc()
@@ -183,6 +185,7 @@ fun executeWithTimeout(
     worker.join(timeoutNanos / 1_000_000, (timeoutNanos % 1_000_000).toInt())
     if (worker.isAlive) {
         worker.interrupt()
+        Debug.abandon(worker)
         abandonedPartRunning = true
         return Timed(Outcome.TimedOut(timeoutNanos), timeoutNanos)
     }

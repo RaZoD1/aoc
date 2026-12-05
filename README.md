@@ -34,6 +34,8 @@ val puzzle =
 
 Each part parses its own `Input` and the timing includes that parsing; reading the file is not timed. Inputs and samples live in the gitignored `<year>/inputFiles/dayNN/`. For `fetch`, put `AOC_SESSION=<session cookie>` in `.env` in the repo root.
 
+For debug output use `debug { "…" }` (or `debugSample { … }` for samples only) instead of `println`: it prints in `run`, in `test` only with `--debug`, never in `bench`, and costs nothing when off.
+
 ## Rust (2015)
 
 ```sh

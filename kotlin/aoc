@@ -5,6 +5,7 @@
 #   ./aoc bench <year|all> [day] [--part N] [--warmup 1s] [--time 3s] [--min-iter N] [--max-iter N] [--md] [--json FILE|-]
 #   ./aoc <year> <day> [options]                             shorthand for run
 #     run/test/bench also take --timeout D: longest a part may run (default 15s, 0 = off)
+#     debug { … } in solutions prints in run (--no-debug: off), in test only with --debug, never in bench
 #     AOC_HEAP=4g ./aoc ...  sets the runner's max heap (default: the JVM's, 1/4 of RAM)
 #   ./aoc fetch <year> [day]          download puzzle input(s); without a day, every unlocked day of that year
 #   ./aoc sample <year> <day> [name]  save the clipboard (or stdin) as inputFiles/dayNN/<name> (default: sample)
@@ -93,8 +94,8 @@ EOF
     if [[ $cur == -* ]]; then
         local opts
         case $mode in
-            run) opts="--sample --sample= --part --timeout" ;;
-            test) opts="--verbose --timeout" ;;
+            run) opts="--sample --sample= --part --timeout --no-debug" ;;
+            test) opts="--verbose --timeout --debug" ;;
             bench) opts="--part --warmup --time --min-iter --max-iter --md --timeout --json" ;;
         esac
         COMPREPLY=($(compgen -W "$opts" -- "$cur"))

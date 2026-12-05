@@ -18,10 +18,11 @@ import kotlin.system.exitProcess
  */
 object Cli {
     private const val USAGE = """Usage:
-  run   <year> <day> [--sample[=name]] [--part N]
-  test  <year|all> [day] [--verbose]
+  run   <year> <day> [--sample[=name]] [--part N] [--no-debug]
+  test  <year|all> [day] [--verbose] [--debug]
   bench <year|all> [day] [--part N] [--warmup 1s] [--time 3s] [--min-iter N] [--max-iter N] [--md] [--json FILE|-]
-  all modes: --timeout D  longest a part may run (default 15s, 0 = off)"""
+  all modes: --timeout D  longest a part may run (default 15s, 0 = off)
+  debug { … } output: on in run, off in test (--debug), always off in bench"""
 
     fun main(args: Array<String>) {
         val positional = args.takeWhile { !it.startsWith("-") }
@@ -48,6 +49,7 @@ object Cli {
                 }
             }.filterValues { it.isNotEmpty() }
         if (puzzlesByYear.isEmpty()) fail("No puzzles found for $yearArg")
+        setDebug(mode, options)
 
         val ok =
             when (mode) {
@@ -63,6 +65,20 @@ object Cli {
         exitProcess(if (ok) 0 else 1)
     }
 
+    /** Fixes `debug {}` output for this JVM, before any part runs. */
+    private fun setDebug(
+        mode: String,
+        options: Options,
+    ) {
+        val on =
+            when (mode) {
+                "run" -> options.debug != false
+                "test" -> options.debug == true
+                else -> if (options.debug == true) fail("No debug output in bench: it would skew the timings") else false
+            }
+        configureDebug(on)
+    }
+
     /** IDE entry point of a single day: `[run|test|bench] [options]`. */
     fun runForPuzzle(
         puzzle: Puzzle,
@@ -71,6 +87,7 @@ object Cli {
         val mode = args.firstOrNull()?.takeIf { !it.startsWith("-") } ?: "run"
         val options = Options.parse(if (args.firstOrNull() == mode) args.drop(1) else args)
         val byYear = mapOf(puzzle.year to listOf(puzzle))
+        setDebug(mode, options)
         val ok =
             when (mode) {
                 "run" -> runMode(puzzle, options)
@@ -605,6 +622,8 @@ private class Options(
     val md: Boolean,
     val timeout: Long,
     val json: String?,
+    /** null = the mode's default. */
+    val debug: Boolean?,
 ) {
     companion object {
         fun parse(args: List<String>): Options {
@@ -618,6 +637,7 @@ private class Options(
             var md = false
             var timeout = 15_000_000_000L
             var json: String? = null
+            var debug: Boolean? = null
 
             val it = args.iterator()
             fun value(flag: String): String = if (it.hasNext()) it.next() else bad("$flag needs a value")
@@ -635,10 +655,12 @@ private class Options(
                     "--md" -> md = true
                     "--timeout" -> timeout = parseDuration(inline ?: value(flag))
                     "--json" -> json = inline ?: value(flag)
+                    "--debug" -> debug = true
+                    "--no-debug" -> debug = false
                     else -> bad("Unknown option $arg")
                 }
             }
-            return Options(sample, part, verbose, warmup, time, minIter, maxIter, md, timeout, json)
+            return Options(sample, part, verbose, warmup, time, minIter, maxIter, md, timeout, json, debug)
         }
 
         private fun bad(message: String): Nothing {
@@ -683,7 +705,7 @@ private fun ansi(
 
 private fun bold(s: String) = ansi("1", s)
 
-private fun dim(s: String) = ansi("2", s)
+internal fun dim(s: String) = ansi("2", s)
 
 private fun red(s: String) = ansi("31", s)
 
