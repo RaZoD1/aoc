@@ -37,7 +37,7 @@ fun parseRegions(input: Input): List<Region> =
 // Day 12 has no second part.
 val puzzle =
     puzzle(2025, 12) {
-        part1 { solveLevel1(parseShapes(it), parseRegions(it)) }
+        part1(answer = 512) { solveLevel1(parseShapes(it), parseRegions(it)) }
     }
 
 fun main(args: Array<String>) = puzzle.main(args)

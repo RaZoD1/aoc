@@ -90,7 +90,7 @@ fun parseTiles(input: Input): List<LVec2> =
 
 val puzzle =
     puzzle(2025, 9) {
-        part1 { solveLevel1(parseTiles(it)) }
+        part1(answer = 4745816424) { solveLevel1(parseTiles(it)) }
         part2 { solveLevel2(parseTiles(it)) }
     }
 
