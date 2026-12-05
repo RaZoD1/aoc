@@ -47,7 +47,7 @@ fun solveLevel2(reports: List<List<Int>>): Long {
 fun parseReports(input: Input): List<List<Int>> = input.lines.map { line -> line.split(" ").map { it.toInt() } }
 
 val puzzle =
-    puzzle(2024, 2) {
+    puzzle(2024, 2, "Red-Nosed Reports") {
         part1(answer = 486) { solveLevel1(parseReports(it)) }
         part2(answer = 540) { solveLevel2(parseReports(it)) }
     }

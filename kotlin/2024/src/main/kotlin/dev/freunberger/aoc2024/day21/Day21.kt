@@ -208,7 +208,7 @@ fun solveLevel2(codes: List<String>): Long {
 
 
 val puzzle =
-    puzzle(2024, 21) {
+    puzzle(2024, 21, "Keypad Conundrum") {
         part1(answer = 202648) { solveLevel1(it.lines) }
         part2(answer = 248919739734728) { solveLevel2(it.lines) }
     }

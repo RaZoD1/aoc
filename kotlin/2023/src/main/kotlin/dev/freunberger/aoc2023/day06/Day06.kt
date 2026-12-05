@@ -52,7 +52,7 @@ class Day06lvl2() : Level(){
 }
 
 val puzzle =
-    puzzle(2023, 6) {
+    puzzle(2023, 6, "Wait For It") {
         part1(answer = 74698) { Day06lvl1().solve(it) }
         part2(answer = 27563421) { Day06lvl2().solve(it) }
     }

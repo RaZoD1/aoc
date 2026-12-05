@@ -54,7 +54,7 @@ fun solveLevel2(text: String): Long {
 }
 
 val puzzle =
-    puzzle(2024, 1) {
+    puzzle(2024, 1, "Historian Hysteria") {
         part1(answer = 1889772) { solveLevel1(it.text) }
         part2(answer = 23228917) { solveLevel2(it.text) }
     }

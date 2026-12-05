@@ -75,7 +75,7 @@ fun parseJunctions(input: Input): List<Vec3> =
     }
 
 val puzzle =
-    puzzle(2025, 8) {
+    puzzle(2025, 8, "Playground") {
         part1(answer = 97384) { solveLevel1(parseJunctions(it), pairsToConnect = if (it.isSample) 10 else 1000) }
         part2(answer = 9003685096) { solveLevel2(parseJunctions(it)) }
         sample(part1 = 40, part2 = 25272)

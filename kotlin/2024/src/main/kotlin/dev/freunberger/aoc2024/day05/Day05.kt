@@ -64,7 +64,7 @@ fun parseUpdates(input: Input): List<List<Int>> =
     input.sections.last().lines().filter { it.isNotEmpty() }.map { line -> line.split(",").map { it.toInt() } }
 
 val puzzle =
-    puzzle(2024, 5) {
+    puzzle(2024, 5, "Print Queue") {
         part1(answer = 6612) { solveLevel1(parseRules(it), parseUpdates(it)) }
         part2(answer = 4944) { solveLevel2(parseRules(it), parseUpdates(it)) }
     }

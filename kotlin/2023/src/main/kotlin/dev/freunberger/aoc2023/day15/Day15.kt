@@ -80,7 +80,7 @@ class Day15lvl2 : Level() {
 }
 
 val puzzle =
-    puzzle(2023, 15) {
+    puzzle(2023, 15, "Lens Library") {
         part1(answer = 514281) { Day15lvl1().solve(it) }
         part2(answer = 244199) { Day15lvl2().solve(it) }
     }

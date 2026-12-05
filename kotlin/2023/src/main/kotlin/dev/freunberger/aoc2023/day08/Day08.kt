@@ -109,7 +109,7 @@ class Day08lvl2() : Level() {
 }
 
 val puzzle =
-    puzzle(2023, 8) {
+    puzzle(2023, 8, "Haunted Wasteland") {
         part1(answer = 16043) { Day08lvl1().solve(it) }
         part2(answer = 15726453850399) { Day08lvl2().solve(it) }
     }

@@ -42,7 +42,7 @@ fun parseConnections(input: Input): Map<String, Set<String>> =
     }
 
 val puzzle =
-    puzzle(2025, 11) {
+    puzzle(2025, 11, "Reactor") {
         part1(answer = 668) { solveLevel1(parseConnections(it)) }
         part2(answer = 294310962265680) { solveLevel2(parseConnections(it)) }
     }

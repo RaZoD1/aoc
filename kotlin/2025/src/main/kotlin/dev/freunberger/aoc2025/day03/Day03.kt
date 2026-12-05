@@ -40,7 +40,7 @@ fun solveLevel2(banks: List<String>): Long {
 }
 
 val puzzle =
-    puzzle(2025, 3) {
+    puzzle(2025, 3, "Lobby") {
         part1(answer = 17359) { solveLevel1(it.lines) }
         part2(answer = 172787336861064) { solveLevel2(it.lines) }
     }

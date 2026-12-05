@@ -159,7 +159,7 @@ fun parseMovements(input: Input): List<Vec2> =
     }
 
 val puzzle =
-    puzzle(2024, 15) {
+    puzzle(2024, 15, "Warehouse Woes") {
         part1(answer = 1437174) { solveLevel1(parseWarehouse(it), parseMovements(it)) }
         part2(answer = 1437468) { solveLevel2(parseWarehouse(it), parseMovements(it)) }
     }

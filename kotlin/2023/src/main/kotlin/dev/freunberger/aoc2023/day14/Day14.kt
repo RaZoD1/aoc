@@ -158,7 +158,7 @@ class Day14lvl2() : Level() {
 }
 
 val puzzle =
-    puzzle(2023, 14) {
+    puzzle(2023, 14, "Parabolic Reflector Dish") {
         part1(answer = 108144) { Day14lvl1().solve(it) }
         part2(answer = 108404) { Day14lvl2().solve(it) }
     }

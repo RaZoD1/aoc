@@ -118,7 +118,7 @@ fun solveLevel2(rawText: String): Int {
 }
 
 val puzzle =
-    puzzle(2023, 3) {
+    puzzle(2023, 3, "Gear Ratios") {
         part1(answer = 522726) { solveLevel1(it.text.trim()) }
         part2(answer = 81721933) { solveLevel2(it.text.trim()) }
     }

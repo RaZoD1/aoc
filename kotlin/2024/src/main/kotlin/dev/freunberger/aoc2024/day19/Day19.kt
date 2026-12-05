@@ -42,7 +42,7 @@ fun parseTowels(input: Input): Set<String> = input.rawLines[0].split(", ").toSet
 fun parseDesigns(input: Input): List<String> = input.rawLines.drop(2).filter { it.isNotBlank() }
 
 val puzzle =
-    puzzle(2024, 19) {
+    puzzle(2024, 19, "Linen Layout") {
         part1(answer = 283) { solveLevel1(parseTowels(it), parseDesigns(it)) }
         part2(answer = 615388132411142) { solveLevel2(parseTowels(it), parseDesigns(it)) }
     }

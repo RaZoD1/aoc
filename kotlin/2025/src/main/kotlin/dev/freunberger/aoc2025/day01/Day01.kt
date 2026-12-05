@@ -45,7 +45,7 @@ fun solveLevel2(turns: List<Turn>): Long {
 fun parseTurns(input: Input): List<Turn> = input.lines.map { Turn(it[0], it.drop(1).toInt()) }
 
 val puzzle =
-    puzzle(2025, 1) {
+    puzzle(2025, 1, "Secret Entrance") {
         part1(answer = 1052) { solveLevel1(parseTurns(it)) }
         part2(answer = 6295) { solveLevel2(parseTurns(it)) }
     }

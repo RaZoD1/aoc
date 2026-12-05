@@ -90,7 +90,7 @@ fun parseBytes(input: Input): List<Vec2> =
     }
 
 val puzzle =
-    puzzle(2024, 18) {
+    puzzle(2024, 18, "RAM Run") {
         part1(answer = 322) { solveLevel1(parseBytes(it), memorySize(it), fallen = if (it.isSample) 12 else 1024) }
         part2(answer = "60,21") { solveLevel2(parseBytes(it), memorySize(it)) }
     }

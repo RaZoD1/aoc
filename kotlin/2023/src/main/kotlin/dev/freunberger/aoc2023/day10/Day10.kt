@@ -283,7 +283,7 @@ class Day10lvl2() : Level() {
 }
 
 val puzzle =
-    puzzle(2023, 10) {
+    puzzle(2023, 10, "Pipe Maze") {
         part1(answer = 6968) { Day10lvl1().solve(it) }
         part2(answer = 413) { Day10lvl2().solve(it) }
     }

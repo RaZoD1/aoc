@@ -144,7 +144,7 @@ class Day16lvl2 : Level() {
 }
 
 val puzzle =
-    puzzle(2023, 16) {
+    puzzle(2023, 16, "The Floor Will Be Lava") {
         part1(answer = 7074) { Day16lvl1().solve(it) }
         part2(answer = 7530) { Day16lvl2().solve(it) }
     }

@@ -112,7 +112,7 @@ fun solveLevel2(grid: Grid): Long {
 }
 
 val puzzle =
-    puzzle(2024, 16) {
+    puzzle(2024, 16, "Reindeer Maze") {
         part1(answer = 88468) { solveLevel1(parseGrid(it.sections.first())) }
         part2(answer = 616) { solveLevel2(parseGrid(it.sections.first())) }
     }

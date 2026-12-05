@@ -48,7 +48,7 @@ class Day09lvl2() : Level() {
 }
 
 val puzzle =
-    puzzle(2023, 9) {
+    puzzle(2023, 9, "Mirage Maintenance") {
         part1(answer = 1861775706) { Day09lvl1().solve(it) }
         part2(answer = 1082) { Day09lvl2().solve(it) }
     }

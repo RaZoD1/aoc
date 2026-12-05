@@ -102,7 +102,7 @@ class Day07lvl2() : Level() {
 }
 
 val puzzle =
-    puzzle(2023, 7) {
+    puzzle(2023, 7, "Camel Cards") {
         part1(answer = 253866470) { Day07lvl1().solve(it) }
         part2(answer = 254494947) { Day07lvl2().solve(it) }
     }

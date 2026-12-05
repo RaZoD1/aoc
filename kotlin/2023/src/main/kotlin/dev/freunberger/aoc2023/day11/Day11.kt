@@ -133,7 +133,7 @@ class Day11lvl2() : Level() {
 }
 
 val puzzle =
-    puzzle(2023, 11) {
+    puzzle(2023, 11, "Cosmic Expansion") {
         part1(answer = 9684228) { Day11lvl1().solve(it) }
         part2(answer = 483844716556) { Day11lvl2().solve(it) }
     }

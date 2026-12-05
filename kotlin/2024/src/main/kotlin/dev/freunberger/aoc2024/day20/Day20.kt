@@ -159,7 +159,7 @@ fun optimizedCountCheatPaths(grid: Grid, cheatLength: Int, better: Int): Long {
 }
 
 val puzzle =
-    puzzle(2024, 20) {
+    puzzle(2024, 20, "Race Condition") {
         part1(answer = 1399) { solveLevel1(it.grid, minSaving = if (it.isSample) 0 else 100) }
         part2(answer = 994807) { solveLevel2(it.grid, minSaving = if (it.isSample) 50 else 100) }
     }

@@ -164,7 +164,7 @@ class Day13lvl2() : Level() {
 }
 
 val puzzle =
-    puzzle(2023, 13) {
+    puzzle(2023, 13, "Point of Incidence") {
         part1(answer = 30535) { Day13lvl1().solve(it) }
         part2(answer = 30844) { Day13lvl2().solve(it) }
     }

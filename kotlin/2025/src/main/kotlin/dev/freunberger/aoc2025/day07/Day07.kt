@@ -52,7 +52,7 @@ fun solveLevel2(grid: Grid): Long {
 }
 
 val puzzle =
-    puzzle(2025, 7) {
+    puzzle(2025, 7, "Laboratories") {
         part1(answer = 1541) { solveLevel1(it.grid) }
         part2(answer = 80158285728929) { solveLevel2(it.grid) }
     }

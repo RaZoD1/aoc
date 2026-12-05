@@ -205,7 +205,7 @@ class Day05lvl2_2() : Level(){
 }
 
 val puzzle =
-    puzzle(2023, 5) {
+    puzzle(2023, 5, "If You Give A Seed A Fertilizer") {
         part1(answer = 313045984) { Day05lvl1().solve(it) }
         part2(answer = 20283860) { Day05lvl2_2().solve(it) }
     }

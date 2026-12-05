@@ -62,7 +62,7 @@ class Day04lvl2() : Level(){
 }
 
 val puzzle =
-    puzzle(2023, 4) {
+    puzzle(2023, 4, "Scratchcards") {
         part1(answer = 22488) { solveLevel1(it.lines) }
         part2(answer = 7013204) { Day04lvl2().solve(it) }
     }

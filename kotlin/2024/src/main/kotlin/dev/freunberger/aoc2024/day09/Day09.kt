@@ -109,7 +109,7 @@ fun solveLevel2(text: String): Long {
 }
 
 val puzzle =
-    puzzle(2024, 9) {
+    puzzle(2024, 9, "Disk Fragmenter") {
         part1(answer = 6279058075753) { solveLevel1(it.text) }
         part2(answer = 6301361958738) { solveLevel2(it.text) }
     }

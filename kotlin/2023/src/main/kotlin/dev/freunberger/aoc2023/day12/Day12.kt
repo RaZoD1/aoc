@@ -144,7 +144,7 @@ class Day12lvl2() : Level() {
 }
 
 val puzzle =
-    puzzle(2023, 12) {
+    puzzle(2023, 12, "Hot Springs") {
         part1(answer = 8193) { Day12lvl1().solve(it) }
         part2(answer = 45322533163795) { Day12lvl2().solve(it) }
     }

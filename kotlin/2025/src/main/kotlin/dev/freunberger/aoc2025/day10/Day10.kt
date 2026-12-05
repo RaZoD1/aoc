@@ -97,7 +97,7 @@ fun parsePanels(input: Input): List<Panel> =
     }
 
 val puzzle =
-    puzzle(2025, 10) {
+    puzzle(2025, 10, "Factory") {
         part1(answer = 449) { solveLevel1(parsePanels(it)) }
         part2 { solveLevel2(parsePanels(it)) }
     }

@@ -97,7 +97,7 @@ fun solveLevel2(grid: Grid): Long {
 }
 
 val puzzle =
-    puzzle(2024, 6) {
+    puzzle(2024, 6, "Guard Gallivant") {
         part1(answer = 5208) { solveLevel1(it.grid) }
         part2(answer = 1972) { solveLevel2(it.grid) }
     }

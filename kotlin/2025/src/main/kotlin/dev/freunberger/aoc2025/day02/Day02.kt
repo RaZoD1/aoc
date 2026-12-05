@@ -52,7 +52,7 @@ fun parseRanges(input: Input): List<Range> =
         }
 
 val puzzle =
-    puzzle(2025, 2) {
+    puzzle(2025, 2, "Gift Shop") {
         part1(answer = 41294979841) { solveLevel1(parseRanges(it)) }
         part2(answer = 66500947346) { solveLevel2(parseRanges(it)) }
     }

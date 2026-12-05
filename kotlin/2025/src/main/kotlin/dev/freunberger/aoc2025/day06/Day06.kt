@@ -91,7 +91,7 @@ fun solveLevel2(lines: List<String>): Long {
 val whitespaceRegex = Regex("""\s+""")
 
 val puzzle =
-    puzzle(2025, 6) {
+    puzzle(2025, 6, "Trash Compactor") {
         part1(answer = 6295830249262) { solveLevel1(it.lines) }
         part2(answer = 9194682052782) { solveLevel2(it.lines) }
     }

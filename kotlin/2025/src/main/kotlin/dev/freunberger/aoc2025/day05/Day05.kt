@@ -58,7 +58,7 @@ fun parseRanges(input: Input): List<LongRange> =
 fun parseIds(input: Input): List<Long> = input.sections[1].lines().filter(String::isNotBlank).map { it.toLong() }
 
 val puzzle =
-    puzzle(2025, 5) {
+    puzzle(2025, 5, "Cafeteria") {
         part1(answer = 733) { solveLevel1(parseRanges(it), parseIds(it)) }
         part2(answer = 345821388687084) { solveLevel2(parseRanges(it)) }
     }

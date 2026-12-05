@@ -88,7 +88,7 @@ fun parseCalculations(input: Input): Map<Long, List<Long>> =
     }
 
 val puzzle =
-    puzzle(2024, 7) {
+    puzzle(2024, 7, "Bridge Repair") {
         part1(answer = 10741443549536) { solveLevel1(parseCalculations(it)) }
         part2(answer = 500335179214836) { solveLevel2(parseCalculations(it)) }
     }

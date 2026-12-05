@@ -102,7 +102,7 @@ fun solveLevel2Smart(secretNumbers: List<Long>): Long {
 fun parseSecrets(input: Input): List<Long> = input.lines.map { it.toLong() }
 
 val puzzle =
-    puzzle(2024, 22) {
+    puzzle(2024, 22, "Monkey Market") {
         part1(answer = 17960270302) { solveLevel1(parseSecrets(it)) }
         part2(answer = 2042) { solveLevel2Smart(parseSecrets(it)) }
     }

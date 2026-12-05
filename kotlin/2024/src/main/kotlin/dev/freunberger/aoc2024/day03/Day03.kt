@@ -52,7 +52,7 @@ fun solveLevel2(text: String): Long {
 
 
 val puzzle =
-    puzzle(2024, 3) {
+    puzzle(2024, 3, "Mull It Over") {
         part1(answer = 184576302) { solveLevel1(it.text) }
         part2(answer = 118173507) { solveLevel2(it.text) }
     }

@@ -103,7 +103,7 @@ fun solveLevel2(
 fun gridSize(input: Input): Vec2 = if (input.isSample) Vec2(col = 11, row = 7) else Vec2(101, 103)
 
 val puzzle =
-    puzzle(2024, 14) {
+    puzzle(2024, 14, "Restroom Redoubt") {
         part1(answer = 231019008) { solveLevel1(it.text, gridSize(it)) }
         part2(answer = 8280) { solveLevel2(it.text, gridSize(it)) }
     }

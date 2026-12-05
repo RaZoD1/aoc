@@ -85,7 +85,7 @@ fun solveLevel2(grid: Grid): Long {
 }
 
 val puzzle =
-    puzzle(2024, 8) {
+    puzzle(2024, 8, "Resonant Collinearity") {
         part1(answer = 247) { solveLevel1(it.grid) }
         part2(answer = 861) { solveLevel2(it.grid) }
     }

@@ -53,7 +53,7 @@ fun getPower(line: String): Int{
 fun solveLevel2(lines: List<String>): Int = lines.sumOf { getPower(it) }
 
 val puzzle =
-    puzzle(2023, 2) {
+    puzzle(2023, 2, "Cube Conundrum") {
         part1(answer = 2505) { solveLevel1(it.lines) }
         part2(answer = 70265) { solveLevel2(it.lines) }
     }
