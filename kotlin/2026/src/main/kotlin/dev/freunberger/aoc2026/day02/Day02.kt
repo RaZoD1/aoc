@@ -1,7 +1,7 @@
 package dev.freunberger.aoc2026.day02
 
+import dev.freunberger.aoc.utils.debugSample
 import dev.freunberger.aoc.utils.puzzle
-import kotlin.math.abs
 
 val colorToIndexMap =
     mapOf(
@@ -32,8 +32,7 @@ fun calcTotalDistance(program: CharArray): Long {
             distanceToNext(
                 colorToIndexMap[cur]!!,
                 colorToIndexMap[ch]!!,
-            )
-        // .also { println("Cur: $cur Goal: $ch Dist: $it Total: $totalDistance") }
+            ).also { debugSample { "Cur: $cur Goal: $ch Dist: $it Total: $totalDistance" } }
         cur = ch
     }
 

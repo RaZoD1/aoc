@@ -2,6 +2,7 @@ package dev.freunberger.aoc2026.day03
 
 import dev.freunberger.aoc.utils.Grid
 import dev.freunberger.aoc.utils.Vec2
+import dev.freunberger.aoc.utils.debugSample
 import dev.freunberger.aoc.utils.forEach
 import dev.freunberger.aoc.utils.puzzle
 
@@ -41,7 +42,7 @@ fun countSquares(trees: Set<Vec2>): Int {
                 )
             if (bottomTrees.all { trees.contains(it) }) {
                 squareCount++
-                // println("Found square: $treeTopLeft x $treeTopRight")
+                debugSample { "Found square: $treeTopLeft x $treeTopRight" }
             }
         }
     }
@@ -68,7 +69,7 @@ fun countSquaresWithRotation(trees: Set<Vec2>): Int {
                 listOf(topTree + delta.turnRight(), nextTree + delta.turnRight())
             if (restOfTrees.all { trees.contains(it) }) {
                 squareCount++
-                // println("Found square: $topTree x $nextTree x $restOfTrees")
+                debugSample { "Found square: $topTree x $nextTree x $restOfTrees" }
             }
         }
     }
