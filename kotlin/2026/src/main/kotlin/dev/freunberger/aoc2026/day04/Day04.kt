@@ -1,39 +1,37 @@
 package dev.freunberger.aoc2026.day04
 
 import dev.freunberger.aoc.utils.puzzle
+import kotlin.math.min
 
 const val X = '?'
 val COLORS = setOf('r', 'o', 'y', 'g', 'b', 'v')
 
-/**
- * @return null when invalid, else new mask
- */
 fun fitMask(
     mask: CharArray,
-    part: CharArray,
-): CharArray? {
-    require(part.size <= mask.size)
-    val newMask = mask.clone()
-
-    for (i in part.indices) {
-        if (mask[i] == part[i] || part[i] == X) continue
-        if (mask[i] == X) {
-            newMask[i] = part[i]
+    barcode: CharArray,
+    partRange: IntRange,
+): Boolean {
+    for (i in partRange) {
+        if (mask[i - partRange.start] == barcode[i] || barcode[i] == X) continue
+        if (mask[i - partRange.start] == X) {
+            mask[i - partRange.start] = barcode[i]
         } else {
-            return null
+            return false
         }
     }
 
-    return newMask
+    return true
 }
 
 fun isValidPatternLength(
     barcode: CharArray,
     len: Int,
 ): Boolean {
-    var mask = CharArray(len) { X }
-    for (chars in barcode.toList().chunked(len)) {
-        mask = fitMask(mask, chars.toCharArray()) ?: return false
+    val mask = CharArray(len) { X }
+    for (i in barcode.indices step len) {
+        if (!fitMask(mask, barcode, i until min(i + len, barcode.size))) {
+            return false
+        }
     }
     return true
 }
