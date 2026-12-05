@@ -48,8 +48,8 @@ fun parseReports(input: Input): List<List<Int>> = input.lines.map { line -> line
 
 val puzzle =
     puzzle(2024, 2) {
-        part1 { solveLevel1(parseReports(it)) }
-        part2 { solveLevel2(parseReports(it)) }
+        part1(answer = 486) { solveLevel1(parseReports(it)) }
+        part2(answer = 540) { solveLevel2(parseReports(it)) }
     }
 
 fun main(args: Array<String>) = puzzle.main(args)

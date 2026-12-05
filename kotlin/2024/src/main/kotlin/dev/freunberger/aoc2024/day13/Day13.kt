@@ -72,8 +72,8 @@ fun parseClawMachines(input: Input): List<ClawMachine> = input.sections.map { Cl
 
 val puzzle =
     puzzle(2024, 13) {
-        part1 { solveLevel1(parseClawMachines(it)) }
-        part2 { solveLevel2(parseClawMachines(it)) }
+        part1(answer = 33921) { solveLevel1(parseClawMachines(it)) }
+        part2(answer = 82261957837868) { solveLevel2(parseClawMachines(it)) }
     }
 
 fun main(args: Array<String>) = puzzle.main(args)

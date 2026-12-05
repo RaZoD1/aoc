@@ -93,8 +93,8 @@ fun solveLevel2(grid: Grid): Long {
 
 val puzzle =
     puzzle(2024, 10) {
-        part1 { solveLevel1(it.grid) }
-        part2 { solveLevel2(it.grid) }
+        part1(answer = 719) { solveLevel1(it.grid) }
+        part2(answer = 1530) { solveLevel2(it.grid) }
     }
 
 fun main(args: Array<String>) = puzzle.main(args)

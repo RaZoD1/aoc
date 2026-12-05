@@ -65,8 +65,8 @@ fun parseUpdates(input: Input): List<List<Int>> =
 
 val puzzle =
     puzzle(2024, 5) {
-        part1 { solveLevel1(parseRules(it), parseUpdates(it)) }
-        part2 { solveLevel2(parseRules(it), parseUpdates(it)) }
+        part1(answer = 6612) { solveLevel1(parseRules(it), parseUpdates(it)) }
+        part2(answer = 4944) { solveLevel2(parseRules(it), parseUpdates(it)) }
     }
 
 fun main(args: Array<String>) = puzzle.main(args)

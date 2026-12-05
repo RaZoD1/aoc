@@ -141,8 +141,8 @@ fun parseComputer(input: Input): Computer {
 
 val puzzle =
     puzzle(2024, 17) {
-        part1 { solveLevel1(parseComputer(it)) }
-        part2 { solveLevel2(parseComputer(it)) }
+        part1(answer = "3,6,7,0,5,7,3,1,4") { solveLevel1(parseComputer(it)) }
+        part2(answer = 164278496489149) { solveLevel2(parseComputer(it)) }
     }
 
 fun main(args: Array<String>) = puzzle.main(args)

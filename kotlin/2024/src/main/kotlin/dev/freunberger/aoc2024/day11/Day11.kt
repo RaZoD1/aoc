@@ -85,8 +85,8 @@ fun solveLevel2(text: String): Long {
 
 val puzzle =
     puzzle(2024, 11) {
-        part1 { solveLevel1(it.text) }
-        part2 { solveLevel2(it.text) }
+        part1(answer = 185205) { solveLevel1(it.text) }
+        part2(answer = 221280540398419) { solveLevel2(it.text) }
     }
 
 fun main(args: Array<String>) = puzzle.main(args)

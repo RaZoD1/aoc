@@ -104,8 +104,8 @@ fun gridSize(input: Input): Vec2 = if (input.isSample) Vec2(col = 11, row = 7) e
 
 val puzzle =
     puzzle(2024, 14) {
-        part1 { solveLevel1(it.text, gridSize(it)) }
-        part2 { solveLevel2(it.text, gridSize(it)) }
+        part1(answer = 231019008) { solveLevel1(it.text, gridSize(it)) }
+        part2(answer = 8280) { solveLevel2(it.text, gridSize(it)) }
     }
 
 fun main(args: Array<String>) = puzzle.main(args)

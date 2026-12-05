@@ -89,8 +89,8 @@ fun parseCalculations(input: Input): Map<Long, List<Long>> =
 
 val puzzle =
     puzzle(2024, 7) {
-        part1 { solveLevel1(parseCalculations(it)) }
-        part2 { solveLevel2(parseCalculations(it)) }
+        part1(answer = 10741443549536) { solveLevel1(parseCalculations(it)) }
+        part2(answer = 500335179214836) { solveLevel2(parseCalculations(it)) }
     }
 
 fun main(args: Array<String>) = puzzle.main(args)

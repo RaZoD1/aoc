@@ -103,8 +103,8 @@ fun parseSecrets(input: Input): List<Long> = input.lines.map { it.toLong() }
 
 val puzzle =
     puzzle(2024, 22) {
-        part1 { solveLevel1(parseSecrets(it)) }
-        part2 { solveLevel2Smart(parseSecrets(it)) }
+        part1(answer = 17960270302) { solveLevel1(parseSecrets(it)) }
+        part2(answer = 2042) { solveLevel2Smart(parseSecrets(it)) }
     }
 
 fun main(args: Array<String>) = puzzle.main(args)

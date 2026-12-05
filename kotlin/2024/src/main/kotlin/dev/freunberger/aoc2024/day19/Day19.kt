@@ -43,8 +43,8 @@ fun parseDesigns(input: Input): List<String> = input.rawLines.drop(2).filter { i
 
 val puzzle =
     puzzle(2024, 19) {
-        part1 { solveLevel1(parseTowels(it), parseDesigns(it)) }
-        part2 { solveLevel2(parseTowels(it), parseDesigns(it)) }
+        part1(answer = 283) { solveLevel1(parseTowels(it), parseDesigns(it)) }
+        part2(answer = 615388132411142) { solveLevel2(parseTowels(it), parseDesigns(it)) }
     }
 
 fun main(args: Array<String>) = puzzle.main(args)
