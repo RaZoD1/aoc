@@ -1,51 +1,63 @@
 package dev.freunberger.aoc2026.day05
 
-import dev.freunberger.aoc.utils.debug
 import dev.freunberger.aoc.utils.puzzle
-import java.util.LinkedList
-import java.util.Queue
+import kotlin.Int
 
 sealed interface MicrowaveButton {
-    fun apply(state: Long): Long
+    fun apply(state: Int): Int
 
     data class Append(
-        val value: Long,
+        val value: Int,
     ) : MicrowaveButton {
-        override fun apply(state: Long): Long =
-            when (state) {
-                0L -> value
-                else -> state * 10 + value
-            }
+        override fun apply(state: Int): Int = state * 10 + value
     }
 
     data class Mult(
-        val factor: Long,
+        val factor: Int,
     ) : MicrowaveButton {
-        override fun apply(state: Long): Long = state * factor
+        override fun apply(state: Int): Int = state * factor
     }
 
     data class Div(
-        val divisor: Long,
+        val divisor: Int,
     ) : MicrowaveButton {
-        override fun apply(state: Long): Long = state / divisor
+        override fun apply(state: Int): Int = state / divisor
     }
 
     data class Replace(
-        val source: Long,
-        val target: Long,
+        val source: Int,
+        val target: Int,
     ) : MicrowaveButton {
-        private val sourceCh = source.toString()[0]
-        private val targetCh = target.toString()[0]
-
-        override fun apply(state: Long): Long = state.toString().replace(sourceCh, targetCh).toLong()
+        override fun apply(state: Int): Int {
+            var rest = state
+            var result = 0
+            var place = 1
+            do {
+                val digit = rest % 10
+                result += (if (digit == source) target else digit) * place
+                rest /= 10
+                place *= 10
+            } while (rest > 0)
+            return result
+        }
     }
 
     data object Oct : MicrowaveButton {
-        override fun apply(state: Long): Long = state.toString(8).toLong(10)
+        override fun apply(state: Int): Int {
+            var rest = state
+            var result = 0
+            var place = 1
+            while (rest > 0) {
+                result += (rest % 8) * place // next octal digit
+                rest /= 8
+                place *= 10 // written as a decimal digit
+            }
+            return result
+        }
     }
 
     data object Bksp : MicrowaveButton {
-        override fun apply(state: Long): Long = state / 10
+        override fun apply(state: Int): Int = state / 10
     }
 }
 
@@ -61,18 +73,18 @@ data class Microwave(
                     when {
                         s == "bksp" -> MicrowaveButton.Bksp
                         s == "oct" -> MicrowaveButton.Oct
-                        s.startsWith("*") -> MicrowaveButton.Mult(s.drop(1).toLong())
-                        s.startsWith("/") -> MicrowaveButton.Div(s.drop(1).toLong())
-                        s.contains("->") -> s.split("->").map { it.toLong() }.let { MicrowaveButton.Replace(it[0], it[1]) }
-                        else -> MicrowaveButton.Append(s.toLong())
+                        s.startsWith("*") -> MicrowaveButton.Mult(s.drop(1).toInt())
+                        s.startsWith("/") -> MicrowaveButton.Div(s.drop(1).toInt())
+                        s.contains("->") -> s.split("->").map { it.toInt() }.let { MicrowaveButton.Replace(it[0], it[1]) }
+                        else -> MicrowaveButton.Append(s.toInt())
                     }
                 }.let { Microwave(it) }
     }
 
     fun findPossibleTimes(
         n: Int = 3,
-        startState: Long = 0L,
-    ): Set<Long> {
+        startState: Int = 0,
+    ): Set<Int> {
         val possibleTimes = mutableSetOf(startState)
         for (btn in this.btns) {
             possibleTimes.add(btn.apply(startState))
@@ -89,35 +101,41 @@ data class Microwave(
         return possibleTimes
     }
 
-    fun findAllPossibleTimes(startState: Long = 0L): Set<Long> {
-        val possibleTimes = mutableSetOf<Long>()
-        val queue = mutableSetOf(startState)
+    fun findAllPossibleTimes(startState: Int = 0): Long {
+        val maxTime = 9999
+
+        var sum = 0L
+
+        val visited = BooleanArray(maxTime + 1) { false }
+        val queue = ArrayDeque<Int>(maxTime + 1).also { it.add(startState) }
         while (queue.isNotEmpty()) {
-            val time = queue.first().also { queue.remove(it) }
-            possibleTimes.add(time)
+            val time = queue.removeFirst()
+            if (visited[time]) continue
+            sum += time
+            visited[time] = true
 
             for (btn in this.btns) {
                 val newTime = btn.apply(time)
                 if (!newTime.hasAtMost4DecimalDigits()) continue
-                if (possibleTimes.contains(newTime)) continue
+                if (visited[newTime]) continue
                 queue.add(newTime)
             }
         }
 
-        return possibleTimes
+        return sum
     }
 }
 
-fun Long.hasAtMost4DecimalDigits(): Boolean = (this / 10_000L) == 0L
+fun Int.hasAtMost4DecimalDigits(): Boolean = (this / 10_000) == 0
 
 fun solveLevel1(lines: List<String>): Long {
     val m = Microwave.parse(lines.single())
-    return m.findPossibleTimes().sum()
+    return m.findPossibleTimes().sum().toLong()
 }
 
 fun solveLevel2(lines: List<String>): Long {
     val m = Microwave.parse(lines.single())
-    return m.findAllPossibleTimes().sum()
+    return m.findAllPossibleTimes()
 }
 
 val puzzle =
